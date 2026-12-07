@@ -1566,5 +1566,26 @@
     "address": "Grunewaldstraße 6-7, 10823, Berlin",
     "displayName": "Leo Kerstenberg Musikschule, 6-7, Grunewaldstraße, Crellekiez, Schöneberg, Tempelhof-Schöneberg, Berlin, 10823, Germany",
     "updatedAt": "2026-11-09T13:39:47.029Z"
+  },
+  "coords:52.52775,13.41589": {
+    "latitude": 52.5277538,
+    "longitude": 13.4158903,
+    "address": "Torstraße 1, 10119, Berlin",
+    "displayName": "The Store Kitchen, 1, Torstraße, Rosenthaler Vorstadt, Prenzlauer Berg, Mitte, Berlin, 10119, Germany",
+    "updatedAt": "2026-12-07T16:42:30.450Z"
+  },
+  "coords:51.16569,10.45153": {
+    "latitude": 51.165691,
+    "longitude": 10.451526,
+    "address": "Straße zum Mittelpunkt Deutschlands, 99986, Vogtei",
+    "displayName": "Straße zum Mittelpunkt Deutschlands, Oberdorla, Vogtei, Unstrut-Hainich-Kreis, Thuringia, 99986, Germany",
+    "updatedAt": "2026-12-07T16:42:32.061Z"
+  },
+  "coords:52.50949,13.40521": {
+    "latitude": 52.50949478,
+    "longitude": 13.40520954,
+    "address": "Neue Grünstraße 11, 10179, Berlin",
+    "displayName": "11, Neue Grünstraße, Luisenstadt, Mitte, Berlin, 10179, Germany",
+    "updatedAt": "2026-12-07T16:42:33.722Z"
   }
 }
