@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Одит на Berlin Art Openings</title>
+<meta name="claude:search" content="Одит на уеб приложение за художествени откривания в Берлин: проблеми в източниците на данни, грешки в часовете и предложение за нов адаптивен дизайн. Съдържа интерактивен макет за телефон и десктоп, списък с приоритети и нови източници. Прилича на технически доклад с UI макет.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0f);--ink:light-dark(#111111,#f1f1ef);--mut:light-dark(#5d5d5a,#a3a39f);--soft:light-dark(#f3f3f0,#1b1b1d);--line:light-dark(#e2e2dd,#2c2c2f);--acc:#ff3d00;--blue:light-dark(#2448ff,#7d93ff);--ok:light-dark(#0b7a43,#4fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.01em;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit}
+code{font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--soft)}
+.ink{background:#111;color:#f1f1ef}
+.ink .mut{color:#a3a39f}
+.mut{color:var(--mut)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav.scroll a{flex:none;text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:500}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--soft)}
+.hero{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:minmax(0,1fr)}
+.intro{display:grid;gap:clamp(20px,3vw,48px)}@media(min-width:980px){.intro{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:end}}
+.lead{font-size:18px;margin-top:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:24px}
+.kpis b{display:block;font:800 clamp(30px,4vw,44px)/1 Archivo,sans-serif}
+.kpis b.a{color:var(--acc)}
+.kpis span{font-size:14px;color:var(--mut)}
+/* ---------- mock-ups ---------- */
+.stage{display:flex;gap:20px;align-items:flex-end;justify-content:center}
+.phone{flex:none;width:300px;border:10px solid #111;border-radius:40px;overflow:hidden;background:#fff;color:#111;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}
+.desk{flex:1 1 640px;max-width:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;color:#111;box-shadow:0 30px 60px -34px rgba(0,0,0,.4)}
+@media(max-width:860px){.desk{display:none}}
+.m{font:13px/1.4 Inter,sans-serif;--a:#ff3d00}
+.m.dk{background:#0e0e0f;color:#f1f1ef}
+.mbar{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}
+.logo{font:800 17px/1 Archivo,sans-serif;letter-spacing:-.01em}
+.logo i{font-style:normal;color:var(--a)}
+.sp{flex:1}
+.pill{border:1px solid currentColor;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:600;opacity:.75}
+.srch{margin:0 14px 10px;padding:9px 12px;border-radius:10px;background:#f1f1ee;color:#77776f;font-size:13px}
+.dk .srch{background:#1d1d20;color:#8d8d88}
+.days{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none}
+.day{flex:none;text-align:center;border-radius:12px;padding:6px 0;width:46px;background:#f1f1ee}
+.dk .day{background:#1d1d20}
+.day b{display:block;font:700 17px/1.1 Archivo,sans-serif}
+.day small{font-size:10px;opacity:.7}
+.day.on{background:#111;color:#fff}
+.dk .day.on{background:#f1f1ef;color:#111}
+.day u{display:block;text-decoration:none;font-size:10px;color:var(--a);font-weight:600}
+.day.on u{color:#ff8a5c}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none}
+.chip{flex:none;border:1px solid #d9d9d3;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:500}
+.dk .chip{border-color:#38383c}
+.chip.on{background:var(--a);border-color:var(--a);color:#fff}
+.seg{display:flex;margin:0 14px 10px;background:#f1f1ee;border-radius:10px;padding:3px}
+.dk .seg{background:#1d1d20}
+.seg span{flex:1;text-align:center;padding:5px;border-radius:8px;font-weight:600;font-size:12px}
+.seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dk .seg span.on{background:#333338}
+.gh{padding:6px 14px;font:700 12px/1 Inter,sans-serif;display:flex;justify-content:space-between;color:#77776f}
+.ev{display:grid;grid-template-columns:46px minmax(0,1fr) 44px;gap:10px;padding:10px 14px;border-top:1px solid #ececE6;align-items:start}
+.dk .ev{border-color:#26262a}
+.ev .t{font:700 15px/1.1 Archivo,sans-serif}
+.ev .t small{display:block;font:500 10px/1.3 Inter,sans-serif;opacity:.6}
+.ev h4{margin:0;font:600 13.5px/1.25 Inter,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ev .who{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .wh{font-size:12px;margin-top:3px}
+.ev .wh em{font-style:normal;color:var(--a);font-weight:600}
+.th{width:44px;height:44px;border-radius:8px}
+.tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;margin-bottom:3px;background:#efefea}
+.dk .tag{background:#26262a}
+.tag.o{background:var(--a);color:#fff}
+.tab{display:flex;justify-content:space-around;border-top:1px solid #e6e6e0;padding:8px 0 14px;font-size:10px;font-weight:600}
+.dk .tab{border-color:#26262a}
+.tab span{opacity:.5}.tab span.on{opacity:1}
+.dgrid{display:grid;grid-template-columns:170px minmax(280px,1fr) 170px;min-height:460px}
+.side{border-right:1px solid #ececE6;padding:12px}
+.side h5{margin:10px 0 6px;font:700 11px/1 Inter,sans-serif;color:#77776f}
+.side .chip{display:inline-block;margin:0 4px 5px 0}
+.list{overflow:hidden}
+.map{border-left:1px solid #ececE6;position:relative;background:#eef0ea}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map .lbl{position:absolute;left:10px;bottom:8px;font-size:10px;color:#77776f}
+.dk .side,.dk .map{border-color:#26262a}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.ctrl button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctrl button:focus-visible,nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;text-align:center;margin-top:10px}
+/* ---------- audit ---------- */
+.grid2{display:grid;gap:clamp(16px,2.5vw,32px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.issue{border-top:2px solid var(--ink);padding-top:14px}
+.issue.p0{border-color:var(--acc)}
+.sev{font-size:13px;font-weight:700;color:var(--acc)}
+.sev.p1{color:var(--blue)}.sev.p2{color:var(--mut)}
+.issue p{font-size:15.5px}
+.fix{font-size:15px;border-left:3px solid var(--line);padding-left:12px}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:130px minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:15px}
+.bar .tr{height:14px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--ink)}
+.bar .tr i.z{background:transparent}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.bar.zero span,.bar.zero b{color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.steps{display:grid;gap:clamp(16px,2.5vw,28px);grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.step{background:var(--bg);border-radius:14px;padding:20px}
+.step h3 span{color:var(--acc)}
+.step ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.step li{margin-bottom:6px}
+ul.tight{padding-left:18px}ul.tight li{margin-bottom:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.bar{grid-template-columns:96px minmax(0,1fr) 40px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="scroll" aria-label="Раздели">
+  <a href="#summary">Резюме</a><a href="#design">Нов дизайн</a><a href="#data">Данни: грешки</a><a href="#sources">Източници</a><a href="#ux">Дизайн: проблеми</a><a href="#plan">План</a>
+</nav>
+
+<header class="band" id="summary">
+  <div class="wrap hero">
+    <div class="intro"><div>
+      <h1>Приложението показва по-малко от половината събития, и то с грешен час</h1>
+      <p class="lead">Само 2 от 7 източника работят, всички часове от INDEX Berlin са изместени с +1 ч (+2 ч лятно време), а 22 текущи изложби от berlin.de са скрити. Дизайнът крие списъка зад три панела. Предлагам първо да оправим данните (1–2 дни), после редизайн около списък по дни + карта.</p></div>
+      <div class="kpis">
+        <div><b class="a">2 / 7</b><span>източника връщат данни</span></div>
+        <div><b class="a">+1 ч</b><span>грешка в часа на всяко събитие от INDEX Berlin</span></div>
+        <div><b>22 от 24</b><span>изложби от berlin.de никога не се показват</span></div>
+        <div><b>34 от 93</b><span>записа в <code>events.json</code> са вече минали</span></div>
+      </div></div>
+    <div>
+      <div class="stage" id="stage"></div>
+      <div class="ctrl" role="group" aria-label="Вариант на макета">
+        <button type="button" id="b-list" aria-pressed="true">Списък</button>
+        <button type="button" id="b-map" aria-pressed="false">Карта</button>
+        <button type="button" id="b-dark" aria-pressed="false">Тъмна тема</button>
+      </div>
+      <p class="note mut">Макет на предложения дизайн с реални записи от <code>events.json</code> (12–13 дек.), с поправени часове. Картата е схематична.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band alt" id="design">
+  <div class="wrap">
+    <h2>Новият дизайн: един екран, списъкът е отгоре</h2>
+    <div class="grid2">
+      <div>
+        <h3>Мобилен (под 720 px)</h3>
+        <ul class="tight">
+          <li><b>Компактен лепкав хедър</b>: лого, EN/DE, бутон за локация. Махат се „hero“ панелът с броячи и отделният панел за локация, които сега заемат целия първи екран.</li>
+          <li><b>Лента с дни</b> с брой събития под всеки ден (хоризонтален скрол, snap). Заменя бутоните „Sa Su M T W“.</li>
+          <li><b>Чипове по тип</b> (Откривания, Разговори, Пърформанси, Прожекции, Изложби) с множествен избор. Заменя чекбокса „Openings only“, който сега крие 70% от данните по подразбиране.</li>
+          <li><b>Плътни редове</b> вместо карти от 770 px: час с едри цифри вляво, заглавие, артист, място · квартал · разстояние, миниатюра вдясно. На един екран се виждат 5–6 събития вместо по-малко от 1.</li>
+          <li><b>Детайли в bottom sheet</b> при докосване: описание, календар, споделяне, маршрут, линк към източника.</li>
+          <li><b>Долна навигация</b>: Списък · Карта · Запазени. Филтрите за източник и разстояние отиват в sheet „Филтри“.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Таблет и десктоп</h3>
+        <ul class="tight">
+          <li><b>Три колони</b> над 1100 px: филтри вляво, списък по дни в средата, карта вдясно (синхронизирани: hover на ред маркира пина).</li>
+          <li>720–1100 px: две колони (списък + карта), филтрите в изскачащ панел.</li>
+          <li><b>Карта</b>: MapLibre GL + безплатни векторни плочки (OpenFreeMap или Protomaps файл в репото). Координати вече има за 92 от 93 записа.</li>
+          <li><b>Отделна секция „Текущи изложби“</b>, сортирана по „свършва скоро“.</li>
+          <li><b>Визуален език</b>: бял фон, черен текст, един сигнален акцент (оранжево-червено) за откривания; Archivo за заглавия, Inter за текст; тъмна тема по системна настройка; container queries за редовете.</li>
+          <li>Skeleton при зареждане вместо текста „Loading… /data/events.json“.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="data">
+  <div class="wrap">
+    <h2>Данни: 6 грешки, три от тях видими за всеки потребител</h2>
+    <div class="grid2" id="issues"></div>
+  </div>
+</section>
+
+<section class="band ink" id="sources">
+  <div class="wrap">
+    <h2>Източници: 5 от 7 мълчат от седмици</h2>
+    <p class="mut">Брой записи по източник в текущия <code>events.json</code> (93 общо). Импортът не пада, когато източник върне 0, затова повредата не се забелязва.</p>
+    <div class="bars" id="bars"></div>
+    <h3 style="margin-top:36px">Какво да се направи със съществуващите</h3>
+    <div class="scroll" style="margin-top:8px">
+      <table class="stack">
+        <thead><tr><th>Източник</th><th>Сега</th><th>Предложение</th></tr></thead>
+        <tbody id="srcfix"></tbody>
+      </table>
+    </div>
+    <h3 style="margin-top:36px">Нови източници за проверка</h3>
+    <p class="mut">Не можах да ги отворя от средата за одита (мрежата е ограничена), така че структурата и условията за ползване трябва да се проверят преди писане на парсер.</p>
+    <div class="scroll" style="margin-top:8px">
+      <table class="stack">
+        <thead><tr><th>Източник</th><th>Какво дава</th><th>Как</th></tr></thead>
+        <tbody id="srcnew"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ux">
+  <div class="wrap">
+    <h2>Дизайн: първият екран не показва нито едно събитие</h2>
+    <div class="grid2" id="ux-list"></div>
+  </div>
+</section>
+
+<section class="band alt" id="plan">
+  <div class="wrap">
+    <h2>План в три стъпки</h2>
+    <div class="steps" id="steps"></div>
+    <p class="mut" style="margin-top:24px">Тестовете (68) минават и билдът е чист; одитът е на клон <code>claude/practical-albattani-vpec6l</code>, без промени по кода.</p>
+  </div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const evs=[
+ {d:'Sat 12',t:'11:00',e:'',k:'Opening',o:1,ti:'Waschbären, Wildschweine, Windhunde',ar:'Max Liebermann, Aristide Maillol',v:'Georg Kolbe Museum',q:'Westend',km:'6.8',c:['#c9b79c','#6d5a43'],x:22,y:48},
+ {d:'Sat 12',t:'16:00',e:'',k:'Talk',ti:'Künstler*innengespräch mit Magda Korsinsky',ar:'',v:'Galerie Nord',q:'Moabit',km:'2.9',c:['#9db4c8','#2f4659'],x:40,y:36},
+ {d:'Sat 12',t:'16:00',e:'',k:'Performance',ti:'Live Sound Performance by Katharina Bévand',ar:'',v:'Neun Kelche',q:'Weißensee',km:'5.1',c:['#2b2b2b','#ff3d00'],x:68,y:18},
+ {d:'Sat 12',t:'17:15',e:'18:00',k:'Talk',ti:'Worlds in Repair: Städtische Galerie im Lenbachhaus',ar:'Mona Feyrer, Lisa Kern',v:'KINDL',q:'Neukölln',km:'4.4',c:['#d8c3a5','#8a3b12'],x:60,y:78},
+ {d:'Sun 13',t:'15:00',e:'18:00',k:'Event',ti:'Kinder des Olymp',ar:'EVA & ADELE, Johannes Albers',v:'KWADRAT',q:'Kreuzberg',km:'1.7',c:['#f1d6e0','#b0306a'],x:62,y:62},
+ {d:'Sun 13',t:'16:00',e:'',k:'Exhibition',ti:'Fracture – 22. Kunstpreis Haus am Kleistpark',ar:'',v:'Haus am Kleistpark',q:'Schöneberg',km:'3.2',c:['#d9dfd2','#47513c'],x:42,y:70},
+];
+const days=[['Sat','12',4],['Sun','13',2],['Mon','14',0],['Tue','15',2],['Wed','16',3],['Thu','17',5],['Fri','18',9]];
+let st={map:false,dark:false};
+
+const row=(e,img=true)=>`<div class="ev"><div class="t">${esc(e.t)}<small>${e.e?'– '+esc(e.e):''}</small></div><div><span class="tag${e.o?' o':''}">${esc(e.k)}</span><h4>${esc(e.ti)}</h4>${e.ar?`<div class="who">${esc(e.ar)}</div>`:''}<div class="wh">${esc(e.v)} · ${esc(e.q)} · <em>${esc(e.km)} km</em></div></div>${img?`<div class="th" style="background:linear-gradient(135deg,${e.c[0]},${e.c[1]})" aria-hidden="true"></div>`:'<span></span>'}</div>`;
+const groups=img=>['Sat 12','Sun 13'].map(d=>{const l=evs.filter(e=>e.d===d);return `<div class="gh"><span>${d==='Sat 12'?'Today · Sat 12 Dec':'Tomorrow · Sun 13 Dec'}</span><span>${l.length}</span></div>`+l.map(e=>row(e,img)).join('')}).join('');
+const mapSvg=()=>`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 55 C20 50 30 60 45 52 S70 45 100 58" stroke="#b9cde0" stroke-width="3" fill="none"/><path d="M0 30 H100 M0 75 H100 M30 0 V100 M70 0 V100" stroke="#e0e2da" stroke-width=".8"/><circle cx="50" cy="50" r="1.8" fill="#2448ff" stroke="#fff" stroke-width=".6"/>${evs.map(e=>`<circle cx="${e.x}" cy="${e.y}" r="${e.o?1.8:1.3}" fill="${e.o?'#ff3d00':'#111'}" stroke="#fff" stroke-width=".5"/>`).join('')}</svg>`;
+const head=()=>`<div class="mbar"><span class="logo">Berlin <i>Art</i> Openings</span><span class="sp"></span><span class="pill">EN</span><span class="pill">◎</span></div>`;
+const dayStrip=()=>`<div class="days">${days.map((d,i)=>`<div class="day${i===0?' on':''}"><small>${d[0]}</small><b>${d[1]}</b><u>${d[2]||'–'}</u></div>`).join('')}</div>`;
+const chips=()=>`<div class="chips">${['Openings','Talks','Performances','Screenings','Exhibitions'].map((c,i)=>`<span class="chip${i===0?' on':''}">${c}</span>`).join('')}</div>`;
+
+function phone(){
+  const body=st.map?`<div class="map" style="height:430px;border:0">${mapSvg()}<div class="lbl">Map · 6 events</div></div>`:groups(true);
+  return `<div class="phone"><div class="m${st.dark?' dk':''}">${head()}<div class="srch">Search artist, venue, district…</div>${dayStrip()}${chips()}<div style="height:${st.map?'430px':'auto'};max-height:430px;overflow:hidden">${body}</div><div class="tab"><span class="${st.map?'':'on'}">List</span><span class="${st.map?'on':''}">Map</span><span>Saved</span><span>Filters</span></div></div></div>`;
+}
+function desk(){
+  return `<div class="desk" aria-hidden="true"><div class="m${st.dark?' dk':''}">${head()}<div class="dgrid"><div class="side"><div class="srch" style="margin:0 0 8px">Search…</div><h5>Type</h5>${['Openings','Talks','Performances','Screenings','Exhibitions'].map((c,i)=>`<span class="chip${i===0?' on':''}">${c}</span>`).join('')}<h5>Distance</h5><span class="chip">1 km</span><span class="chip on">3 km</span><span class="chip">5 km</span><h5>Source</h5><span class="chip on">All</span><h5>Ongoing</h5><div style="font-size:12px">Shilpa Gupta: What Still Holds<br><span style="opacity:.6">Hamburger Bahnhof · until 3 Jan</span></div></div><div class="list">${dayStrip()}${groups(false)}</div><div class="map">${mapSvg()}<div class="lbl">Map</div></div></div></div></div>`;
+}
+const stage=document.getElementById('stage');
+function draw(){stage.innerHTML=phone()+desk();document.getElementById('b-list').setAttribute('aria-pressed',!st.map);document.getElementById('b-map').setAttribute('aria-pressed',st.map);document.getElementById('b-dark').setAttribute('aria-pressed',st.dark)}
+document.getElementById('b-list').addEventListener('click',()=>{st.map=false;draw()});
+document.getElementById('b-map').addEventListener('click',()=>{st.map=true;draw()});
+document.getElementById('b-dark').addEventListener('click',()=>{st.dark=!st.dark;draw()});
+draw();
+
+const issues=[
+ ['P0','Часовете са изместени с +1 ч (лятото +2 ч)','<code>buildLocalDateTime()</code> в <code>scripts/import-events.ts</code> ползва часовата зона на машината. В GitHub Actions това е UTC, така че „6pm“ от INDEX Berlin става <code>18:00Z</code>, а браузър в Берлин показва 19:00. Същото важи за ArtRabbit.','Да се строи дата в <code>Europe/Berlin</code> (напр. с <code>Intl</code> offset или <code>date-fns-tz</code>) и да се пише с offset: <code>2026-12-12T18:00:00+01:00</code>. Тест с <code>TZ=UTC</code> и <code>TZ=America/New_York</code>.'],
+ ['P0','Текущите изложби се губят','berlin.de записва изложбата като „откриване“ от март до януари (<code>openingStart</code> = начало, <code>openingEnd</code> = край). <code>isUpcomingEvent()</code> гледа само началото, така че 22 от 24 изложби, които са отворени днес, не се показват никога.','JSON-LD <code>startDate/endDate</code> на изложба да отиват в <code>exhibitionStart/End</code>, не в <code>opening*</code>. Във фронтенда: „предстоящо“ = край ≥ днес; отделна секция „Текущи изложби“.'],
+ ['P0','Фронтендът показва часа в зоната на браузъра','Форматерите в <code>src/utils/date.ts</code> нямат <code>timeZone</code>; само групирането по ден е в Берлинско време. Турист от Лондон вижда 17:00 за откриване в 18:00, а филтрите „днес/утре“ ползват локалната полунощ.','Добавяне на <code>timeZone: \'Europe/Berlin\'</code> към всички <code>Intl.DateTimeFormat</code> и изчисляване на граници на ден в Берлин.'],
+ ['P1','Седмичното обновяване е твърде рядко','Cron е само в понеделник. INDEX Berlin показва около седмица напред, така че към неделя списъкът е почти празен, а 34 от 93 записа вече са минали.','Ежедневен cron (напр. <code>0 4 * * *</code>), премахване на минали записи при импорт, отделен <code>meta.json</code> с дата и брой по източник.'],
+ ['P1','Класификацията пропуска немски думи','19 от 59 предстоящи събития са „other“. <code>inferEventType()</code> търси само английски думи; „Eröffnung“, „Führung“, „Gespräch“, „Lesung“, „Finissage“ се пропускат, а „show“ хваща и „showcase“.','Речник EN+DE, съвпадение по цели думи, предимство на етикета от източника (напр. INDEX „Opening“) пред заглавието. Нов тип „tour“.'],
+ ['P2','Дедупликацията е само по точно заглавие','Ключът е <code>slug(title)+slug(venue)+дата</code>. Едно и също откриване с „Galerie Nord“ и „Studio | Galerie Nord“ остава двойно, щом добавим още източници.','Нормализиране на имена на места (речник с псевдоними в <code>venues.json</code>), сравнение по място + ден + сходство на заглавието (Jaro-Winkler ≥ 0.9).'],
+];
+document.getElementById('issues').innerHTML=issues.map(i=>`<div class="issue ${i[0].toLowerCase()}"><div class="sev ${i[0].toLowerCase()}">${i[0]}</div><h3>${i[1]}</h3><p>${i[2]}</p><p class="fix"><b>Поправка:</b> ${i[3]}</p></div>`).join('');
+
+const src=[['INDEX Berlin',68],['berlin.de',24],['Ръчни',1],['ART@Berlin',0],['Berlin Art Link',0],['ArtRabbit',0],['visitBerlin',0],['Kunstkalender',0]];
+document.getElementById('bars').innerHTML=src.map(s=>`<div class="bar${s[1]?'':' zero'}"><span>${s[0]}</span><div class="tr"><i style="width:${s[1]/68*100}%;background:${s[1]?'#f1f1ef':'transparent'}"></i></div><b>${s[1]}</b></div>`).join('');
+
+const fix=[
+ ['INDEX Berlin','Работи, най-добрият източник','Оправяне на часовата зона; четене и на страниците „exhibitions“ за датите на изложбите (сега <code>exhibitionStart = exhibitionEnd</code> = денят на събитието).'],
+ ['berlin.de','Работи, но изложбите се записват като откривания','Мапване към <code>exhibition*</code>; категориите от JSON-LD да станат тагове.'],
+ ['ArtRabbit','0 записа, въпреки специален парсер','Страницата вероятно се зарежда с JS или блокира ботове. Да се провери за JSON API / RSS; иначе да се махне.'],
+ ['ART@Berlin','0, само общи евристики','Най-силният немски календар за вернисажи. Да се напише специален парсер; висок приоритет.'],
+ ['Berlin Art Link','0, само общи евристики','Седмичният списък е статия: парсер по заглавия и дати в текста или да се махне.'],
+ ['visitBerlin, Kunstkalender','0, само общи евристики','Туристически и дублиращи; да се махнат, ако проверката не покаже уникални събития.'],
+ ['Всички','Грешка в един източник не се забелязва','Отчет по източник в лога и <code>meta.json</code>; job-ът да създава GitHub issue, ако източник върне 0 два пъти подред; тестове с HTML фикстури за всеки парсер.'],
+];
+document.getElementById('srcfix').innerHTML=fix.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const nw=[
+ ['Landesverband Berliner Galerien (berliner-galerien.de)','Календар на 60+ галерии членове, откривания','HTML парсер или връзка с асоциацията за feed'],
+ ['Staatliche Museen zu Berlin (smb.museum)','Изложби и събития в 15+ музея, вкл. Hamburger Bahnhof','Страници на събития; проверка за JSON-LD или API'],
+ ['Институции с iCal/RSS: KW, Gropius Bau, HKW, C/O Berlin, Berlinische Galerie, nGbK','Откривания и програма от първа ръка','iCal/RSS, където има; най-стабилно от всички'],
+ ['Gallery Weekend Berlin, Berlin Art Week','Сезонни пикове (април/май, септември)','Ръчен импорт веднъж годишно в <code>manual</code>'],
+ ['Предложения от потребители','Малки галерии без сайт с календар','GitHub Issue форма → преглед → <code>manual</code> запис'],
+];
+document.getElementById('srcnew').innerHTML=nw.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const ux=[
+ ['Първият екран е служебен','На телефон 390 px първият екран е лого, брояч „93 events loaded“ и половин панел филтри. Първото събитие започва на 971 px, тоест под първия екран и на телефон, и на десктоп.'],
+ ['Филтрите заемат 6 реда','Дати, търсене, източник, разстояние и два чекбокса са винаги разгънати. Източникът и разстоянието се ползват рядко; разстоянието е изключено без локация, но пак заема място.'],
+ ['„Openings only“ е включено по подразбиране','Скрива разговори, пърформанси и прожекции, тоест повечето от събитията, без потребителят да знае, че ги има.'],
+ ['Една карта е висока 770 px на телефон','Пет реда етикет + стойност (Venue, Address, Opening, Exhibition, Distance) за всяко събитие; „8 Jan to 8 Jan“; „Share location to calculate distance“ се повтаря на всяка карта.'],
+ ['На десктоп остават празни колони','Ден с едно събитие заема половин ред от решетката на две колони, а дясната половина стои празна; 1120 px максимум без карта.'],
+ ['Визията е от 2022','Стъкло с blur, радиални градиенти, Palatino, сенки по всичко. Няма тъмна тема; социалната картинка е SVG, която Facebook, X и LinkedIn не показват.'],
+ ['Достъпност','Иконата „запази“ е дискета; бутоните на картите са 44 px, но иконите без текст; липсва skip link; цветът на източника (#0f766e) върху крем е на ръба на контраста.'],
+ ['Липсва карта','Има координати за почти всички места, но единственият начин да видиш „какво има наблизо“ е списък с km.'],
+];
+document.getElementById('ux-list').innerHTML=ux.map(u=>`<div class="issue"><h3>${u[0]}</h3><p>${u[1]}</p></div>`).join('');
+
+const steps=[
+ ['1','Данни (1–2 дни)',['Часова зона Europe/Berlin при импорт и показване','Изложби в <code>exhibition*</code>; „предстоящо“ по крайна дата','Ежедневен cron, чистене на минали записи, <code>meta.json</code>','EN+DE речник за типове','Тестове с фикстури + сигнал при 0 записа']],
+ ['2','Източници (3–5 дни)',['Специален парсер за ART@Berlin','Проверка и решение за ArtRabbit, Berlin Art Link, visitBerlin, Kunstkalender','Добавяне на 2–3 институционални iCal/RSS','Псевдоними на места и по-умна дедупликация']],
+ ['3','Редизайн (4–6 дни)',['Токени: цветове, Archivo + Inter, тъмна тема','Хедър, лента с дни, чипове по тип, плътни редове','Bottom sheet за детайли и филтри','Карта с MapLibre, разделен изглед на десктоп','PNG социална картинка, skip link, контраст']],
+];
+document.getElementById('steps').innerHTML=steps.map(s=>`<div class="step"><h3><span>${s[0]}</span> · ${s[1]}</h3><ul>${s[2].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+}
+</script>
+</body>
+</html>
