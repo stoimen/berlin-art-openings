@@ -70,12 +70,13 @@ export default defineConfig({
             },
           },
           {
-            // Map tiles: keep recently viewed areas available offline.
-            urlPattern: ({ url }) => url.hostname.endsWith('basemaps.cartocdn.com'),
-            handler: 'CacheFirst',
+            // OpenStreetMap tiles: keep recently viewed areas for offline use, refreshing in the
+            // background (the OSM tile policy asks clients to cache, but not for too long).
+            urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org',
+            handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'berlin-art-openings-tiles',
-              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheName: 'berlin-art-openings-osm-tiles',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 7 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
