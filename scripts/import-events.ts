@@ -11,6 +11,7 @@ import {
   getBerlinDateKey,
   getBerlinDayStart,
 } from '../src/utils/berlin-time.ts';
+import { findKnownVenue } from '../src/utils/venues.ts';
 
 type SourceImporter = {
   source: EventSource;
@@ -514,15 +515,20 @@ function extractIndexBerlinEvents(html: string, listUrl: string, now = new Date(
 
 // When the same event comes from several sources, the record from the higher-priority
 // source wins and the others only fill in fields it lacks.
+// Lower wins when two sources describe the same event. A museum knows its own
+// programme best.
 const sourcePriority: Record<EventSource, number> = {
   manual: 0,
-  indexberlin: 1,
-  artatberlin: 2,
-  berlinartlink: 3,
-  berlin_de: 4,
-  kunstkalender: 5,
-  artrabbit: 6,
-  visitberlin: 7,
+  kw: 1,
+  co_berlin: 1,
+  berlinische_galerie: 1,
+  indexberlin: 2,
+  artatberlin: 3,
+  berlinartlink: 4,
+  berlin_de: 5,
+  kunstkalender: 6,
+  artrabbit: 7,
+  visitberlin: 8,
 };
 
 const venueStopWords = new Set([
@@ -615,7 +621,22 @@ export function isDuplicateEvent(left: ArtEvent, right: ArtEvent) {
     return false;
   }
 
-  if (tokenOverlap(matchTokens(left.title), matchTokens(right.title)) < 0.8) {
+  const titleOverlap = tokenOverlap(matchTokens(left.title), matchTokens(right.title));
+
+  // The same exhibition named in two languages ("Ruin and Rush: Berlin 1910–1930" /
+  // "Ruin und Rausch"): same venue and last day, partly shared title, different sources.
+  // (Start dates are not compared: Kunstkalender only knows that a show is on today.)
+  const sameRun =
+    !left.openingStart &&
+    !right.openingStart &&
+    left.source !== right.source &&
+    Boolean(left.exhibitionEnd) &&
+    left.exhibitionEnd === right.exhibitionEnd;
+  if (sameRun && titleOverlap >= 0.3) {
+    return true;
+  }
+
+  if (titleOverlap < 0.8) {
     return false;
   }
 
@@ -674,6 +695,20 @@ export function dedupeEvents(events: ArtEvent[]) {
     const rightDate = right.openingStart ?? right.exhibitionStart ?? right.lastUpdated;
     return leftDate.localeCompare(rightDate) || left.title.localeCompare(right.title);
   });
+}
+
+const museumSources = new Set<EventSource>(['kw', 'co_berlin', 'berlinische_galerie']);
+
+/**
+ * A museum's own list of exhibitions is complete and authoritative. Aggregators often
+ * name the same shows in another language ("Bauen für die DDR" / "Building for the GDR"),
+ * so their exhibitions at such a venue are dropped; their dated events (openings, talks) stay.
+ */
+export function dropCoveredExhibitions(events: ArtEvent[]) {
+  const covered = new Set(events.filter((event) => museumSources.has(event.source)).map((event) => event.venue));
+  return events.filter(
+    (event) => museumSources.has(event.source) || Boolean(event.openingStart) || !covered.has(event.venue),
+  );
 }
 
 /** Last moment an event is still relevant: end of its opening, or the last exhibition day. */
@@ -1157,6 +1192,333 @@ async function importKunstkalender(now: Date) {
 }
 
 // ---------------------------------------------------------------------------
+// Museums and institutions. Each lists its own exhibitions (current and upcoming);
+// a running show goes to "On view", an upcoming one appears on its first day.
+// ---------------------------------------------------------------------------
+
+function museumExhibition(
+  source: EventSource,
+  fields: {
+    title: string;
+    artist?: string;
+    venue: string;
+    sourceUrl: string;
+    exhibitionStart?: string;
+    exhibitionEnd?: string;
+    imageUrl?: string;
+    description?: string;
+  },
+): ArtEvent {
+  return {
+    id: buildId(source, fields.title, fields.venue, fields.exhibitionEnd ?? fields.exhibitionStart),
+    ...fields,
+    eventType: 'exhibition',
+    source,
+    lastUpdated: new Date().toISOString(),
+  };
+}
+
+function absoluteUrl(value: string | undefined, base: string) {
+  if (!value) {
+    return undefined;
+  }
+
+  try {
+    return new URL(value, base).toString();
+  } catch {
+    return undefined;
+  }
+}
+
+/** First URL of a srcset ("a.webp?w=375 375w, …" → "a.webp?w=375"). */
+function firstSrcsetUrl(srcset: string | undefined) {
+  return normalizeText(srcset?.split(',')[0]?.trim().split(/\s+/)[0]);
+}
+
+function twoDigitYear(value: string) {
+  return 2000 + Number(value);
+}
+
+/** KW: "until 10.01.27", "12.02.–02.05.27", "15.10.27–16.01.28", "17.10.26–10.01.27". */
+export function parseKwDateLabel(label: string) {
+  const text = normalizeText(label) ?? '';
+  const until = text.match(/^until\s+(\d{1,2})\.(\d{1,2})\.(\d{2})$/i);
+  if (until) {
+    return { exhibitionEnd: toDateKey(twoDigitYear(until[3]), Number(until[2]), Number(until[1])) };
+  }
+
+  const range = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2})?\s*[–-]\s*(\d{1,2})\.(\d{1,2})\.(\d{2})$/);
+  if (!range) {
+    return {};
+  }
+
+  const endYear = twoDigitYear(range[6]);
+  const startMonth = Number(range[2]);
+  const endMonth = Number(range[5]);
+  const startYear = range[3] ? twoDigitYear(range[3]) : startMonth > endMonth ? endYear - 1 : endYear;
+  return {
+    exhibitionStart: toDateKey(startYear, startMonth, Number(range[1])),
+    exhibitionEnd: toDateKey(endYear, endMonth, Number(range[4])),
+  };
+}
+
+type Selection = ReturnType<ReturnType<typeof load>>;
+
+/** Text of an element, one entry per line (<br> separated). */
+function textLines(element: Selection) {
+  return (element.html() ?? '')
+    .split(/<br\s*\/?>/i)
+    .map((line) => htmlToText(line))
+    .filter((line): line is string => Boolean(line));
+}
+
+/** "Susan Hiller<br><em>Bad Dreams</em>" → artist + title; without <em> the text is the title. */
+function splitArtistAndTitle(paragraph: Selection) {
+  const emphasised = paragraph
+    .find('em')
+    .map((_, element) => normalizeText(paragraph.find(element).text()))
+    .get()
+    .filter(Boolean) as string[];
+  const lines = textLines(paragraph);
+
+  if (emphasised.length > 0 && lines.length > 1) {
+    return { artist: lines[0], title: emphasised.join(' / ') };
+  }
+
+  return { title: lines.join(' – ') };
+}
+
+const KW_BASE = 'https://www.kw-berlin.de';
+const KW_VENUE = 'KW Institute for Contemporary Art';
+
+export function extractKwExhibitions(html: string, pageUrl: string) {
+  const $ = load(html);
+  const byUrl = new Map<string, ArtEvent>();
+
+  $('.block--teaser--exhibition a.teaser__inner').each((_, element) => {
+    const link = $(element);
+    const sourceUrl = absoluteUrl(link.attr('href'), pageUrl);
+    const paragraph = link.find('.teaser__title p').first();
+    if (!sourceUrl || byUrl.has(sourceUrl) || paragraph.length === 0) {
+      return;
+    }
+
+    const { artist, title } = splitArtistAndTitle(paragraph);
+    const dates = parseKwDateLabel(link.find('.teaser__label').first().text());
+    if (!title || !dates.exhibitionEnd) {
+      return;
+    }
+
+    const image = link.find('img').first();
+    byUrl.set(
+      sourceUrl,
+      museumExhibition('kw', {
+        title,
+        artist,
+        venue: KW_VENUE,
+        sourceUrl,
+        ...dates,
+        imageUrl: absoluteUrl(image.attr('data-src') ?? firstSrcsetUrl(image.attr('srcset')), pageUrl),
+      }),
+    );
+  });
+
+  return [...byUrl.values()];
+}
+
+/** The detail page has the full run ("17.10.26–10.01.27") where the list only says "until". */
+export function parseKwExhibitionPageDates(html: string) {
+  const $ = load(html);
+  return parseKwDateLabel($('.stage__subtitle').first().text());
+}
+
+const kwEventKinds: Array<{ type: EventType; pattern: RegExp }> = [
+  { type: 'opening', pattern: /\bopening\b|eröffnung/i },
+  { type: 'performance', pattern: /performance|concert|konzert/i },
+  { type: 'screening', pattern: /screening|film/i },
+  { type: 'talk', pattern: /talk|lecture|conversation|book launch|reading|panel|symposium|gespräch|vortrag/i },
+];
+
+/** "Sat, 12.12.26, 16:00–17:00  (de)" or "Thu, 12.11.26, 19:00 (en)". */
+export function parseKwEventMeta(meta: string) {
+  const match = normalizeText(meta)?.match(
+    /(\d{1,2})\.(\d{1,2})\.(\d{2}),\s*(\d{1,2}):(\d{2})(?:\s*[–-]\s*(\d{1,2}):(\d{2}))?/,
+  );
+  if (!match) {
+    return undefined;
+  }
+
+  const [year, month, day] = [twoDigitYear(match[3]), Number(match[2]), Number(match[1])];
+  const start = berlinWallTimeToDate(year, month, day, Number(match[4]), Number(match[5]));
+  const end = match[6] ? berlinWallTimeToDate(year, month, day, Number(match[6]), Number(match[7])) : undefined;
+  return { openingStart: start.toISOString(), openingEnd: end?.toISOString() };
+}
+
+export function extractKwEvents(html: string, pageUrl: string) {
+  const $ = load(html);
+  const events: ArtEvent[] = [];
+
+  $('.block--teaser--event a.teaser__inner').each((_, element) => {
+    const link = $(element);
+    const label = normalizeText(link.find('.teaser__label').first().text()) ?? '';
+    const paragraph = link.find('.teaser__title p').first();
+    const sourceUrl = absoluteUrl(link.attr('href'), pageUrl);
+    const schedule = parseKwEventMeta(link.find('.teaser__meta').first().text());
+    if (!sourceUrl || !schedule || paragraph.length === 0) {
+      return;
+    }
+
+    // "Inside the Exhibitions<br><em>…</em>" or "Alina Schmuch – Mouth of the Waterway<br>In conversation with …"
+    const lines = textLines(paragraph);
+    const title = lines.slice(0, 2).join(' – ');
+    if (!title) {
+      return;
+    }
+
+    // Workshops, kids' programmes and regular "inside the exhibition" tours are left out;
+    // curator and artist tours stay.
+    const kind = kwEventKinds.find((entry) => entry.pattern.test(label));
+    const isSpecialTour = /tour/i.test(label) && /curator|artist|show and tell/i.test(lines.join(' '));
+    if (!kind && !isSpecialTour) {
+      return;
+    }
+
+    events.push({
+      id: buildId('kw', title, KW_VENUE, schedule.openingStart),
+      title,
+      description: lines.slice(2).join(' · ') || undefined,
+      venue: KW_VENUE,
+      ...schedule,
+      eventType: kind?.type ?? 'other',
+      source: 'kw',
+      sourceUrl,
+      tags: label ? label.split(/\s*,\s*/) : undefined,
+      lastUpdated: new Date().toISOString(),
+    });
+  });
+
+  return events;
+}
+
+async function importKw() {
+  const exhibitionsUrl = `${KW_BASE}/en/exhibitions`;
+  const exhibitions = extractKwExhibitions(await fetchHtml(exhibitionsUrl), exhibitionsUrl);
+
+  // Running shows only say "until …": read the start from their page.
+  for (const exhibition of exhibitions.filter((entry) => !entry.exhibitionStart)) {
+    await wait(REQUEST_DELAY_MS);
+    try {
+      Object.assign(exhibition, parseKwExhibitionPageDates(await fetchHtml(exhibition.sourceUrl)));
+    } catch (error) {
+      console.warn(`[kw] could not read ${exhibition.sourceUrl}`, error);
+    }
+  }
+
+  await wait(REQUEST_DELAY_MS);
+  const eventsUrl = `${KW_BASE}/en/events`;
+  return [...exhibitions, ...extractKwEvents(await fetchHtml(eventsUrl), eventsUrl)];
+}
+
+const CO_BERLIN_URL = 'https://co-berlin.org/en/program/exhibitions';
+
+export function extractCoBerlinExhibitions(html: string, pageUrl: string) {
+  const $ = load(html);
+  const byUrl = new Map<string, ArtEvent>();
+
+  $('article.node--type-exhibition').each((_, element) => {
+    const article = $(element);
+    const sourceUrl = absoluteUrl(article.find('a').first().attr('href'), pageUrl);
+    const heading = normalizeText(article.find('.field--name-title').first().text());
+    const subtitle = normalizeText(article.find('.field--name-field-subtitle').first().text());
+    const dates = parseEnglishDateRange(normalizeText(article.find('.date-display-range').first().text()) ?? '');
+    if (!sourceUrl || byUrl.has(sourceUrl) || !heading || !dates.exhibitionEnd) {
+      return;
+    }
+
+    // "Stelios Kallinikou" / "Cliffs Among Dreams . After Nature Prize 26"
+    const [title, ...rest] = (subtitle ?? '').split(/\s+\.\s+/);
+    byUrl.set(
+      sourceUrl,
+      museumExhibition('co_berlin', {
+        title: title || heading,
+        artist: title ? heading : undefined,
+        description: rest.join(' · ') || undefined,
+        venue: 'C/O Berlin',
+        sourceUrl,
+        ...dates,
+        imageUrl: absoluteUrl(firstSrcsetUrl(article.find('source').last().attr('srcset')), pageUrl),
+      }),
+    );
+  });
+
+  return [...byUrl.values()];
+}
+
+const BERLINISCHE_GALERIE_URL = 'https://berlinischegalerie.de/en/exhibitions/';
+
+export function extractBerlinischeGalerieExhibitions(html: string, pageUrl: string) {
+  const $ = load(html);
+  const events: ArtEvent[] = [];
+
+  // "Current" (artist as heading, title below) and "Preview" (title as heading, subtitle below).
+  // The archive and undated permanent presentations are skipped.
+  $('a.o-grid-floaty__link, a.cards__link').each((_, element) => {
+    const link = $(element);
+    const section = normalizeText(
+      link.closest('section').find('.o-grid-floaty__headline, .cards__headline').first().text(),
+    )?.toLowerCase();
+    if (section !== 'current' && section !== 'preview') {
+      return;
+    }
+
+    const times = link
+      .find('time')
+      .map((_, time) => $(time).attr('datetime'))
+      .get()
+      .filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value));
+    const sourceUrl = absoluteUrl(link.attr('href'), pageUrl);
+    const heading = textLines(link.find('h3').first()).join(' ');
+    const lines = textLines(link.find('h3').first().nextAll('p').first());
+    if (!sourceUrl || !heading || times.length === 0) {
+      return;
+    }
+
+    // Current shows name the artist above the title; previews mix "Artist" / "Title" and
+    // "Title" / "Subtitle", so both lines go into the title there.
+    const isCurrent = section === 'current';
+    const title = isCurrent ? (lines[0] ?? heading) : [heading, lines[0]].filter(Boolean).join(': ');
+    const artist = isCurrent && lines[0] ? heading : undefined;
+    const description = lines.slice(1).join(' · ') || undefined;
+    const image = link.find('source').first().attr('srcset') ?? link.find('img').first().attr('src');
+
+    events.push(
+      museumExhibition('berlinische_galerie', {
+        title,
+        artist,
+        description,
+        venue: 'Berlinische Galerie',
+        sourceUrl,
+        exhibitionStart: times.length > 1 ? times[0] : undefined,
+        exhibitionEnd: times[times.length - 1],
+        imageUrl: absoluteUrl(firstSrcsetUrl(image), pageUrl),
+      }),
+    );
+  });
+
+  return events;
+}
+
+/** Same name for every spelling of a known museum; fills in its address for geocoding. */
+export function canonicalizeVenue(event: ArtEvent): ArtEvent {
+  const known = findKnownVenue(event.venue);
+  if (!known) {
+    return event;
+  }
+
+  return { ...event, venue: known.name, address: event.address ?? known.address };
+}
+
+// ---------------------------------------------------------------------------
 
 function singlePageImporter(
   source: EventSource,
@@ -1190,6 +1552,9 @@ const importers: SourceImporter[] = [
     listUrl: KUNSTKALENDER_URL,
     run: importKunstkalender,
   },
+  { source: 'kw', listUrl: `${KW_BASE}/en/exhibitions`, run: importKw },
+  singlePageImporter('co_berlin', CO_BERLIN_URL, extractCoBerlinExhibitions),
+  singlePageImporter('berlinische_galerie', BERLINISCHE_GALERIE_URL, extractBerlinischeGalerieExhibitions),
 ];
 
 async function main() {
@@ -1204,7 +1569,7 @@ async function main() {
     const previous = previousMeta?.sources[importer.source];
 
     try {
-      const events = sanitizeImportedEvents(await importer.run(now));
+      const events = sanitizeImportedEvents(await importer.run(now)).map(canonicalizeVenue);
       importedEvents.push(...events);
       const ok = events.length > 0;
       health[importer.source] = {
@@ -1231,7 +1596,7 @@ async function main() {
     process.exit(1);
   }
 
-  const output = removePastEvents(dedupeEvents([...manualEvents, ...importedEvents]), now);
+  const output = removePastEvents(dropCoveredExhibitions(dedupeEvents([...manualEvents, ...importedEvents])), now);
   await fs.writeFile(eventsPath, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
   console.log(`Wrote ${output.length} events to ${path.relative(projectRoot, eventsPath)}`);
 

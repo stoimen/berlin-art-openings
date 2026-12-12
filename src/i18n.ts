@@ -134,6 +134,8 @@ type TranslationSet = {
     distance: string;
     anyDistance: string;
     withinKm: (km: number) => string;
+    venues: string;
+    venueKinds: Record<'all' | 'gallery' | 'museum', string>;
     locationHint: Record<LocationPermissionStatus, string>;
     useLocation: string;
     reset: string;
@@ -164,6 +166,7 @@ type TranslationSet = {
   };
   row: {
     allDay: string;
+    opens: string;
     until: (date: string) => string;
     nearYou: string;
     showDetails: string;
@@ -265,6 +268,8 @@ export const translations: Record<Locale, TranslationSet> = {
       distance: 'Distance',
       anyDistance: 'Any distance',
       withinKm: (km) => `Within ${km} km`,
+      venues: 'Venues',
+      venueKinds: { all: 'All', gallery: 'Galleries', museum: 'Museums' },
       locationHint: {
         idle: 'Share your location to sort by distance and filter nearby events.',
         prompt: 'Share your location to sort by distance and filter nearby events.',
@@ -306,6 +311,7 @@ export const translations: Record<Locale, TranslationSet> = {
     },
     row: {
       allDay: 'All day',
+      opens: 'Opens',
       until: (date) => `until ${date}`,
       nearYou: 'Near you',
       showDetails: 'Show details',
@@ -409,6 +415,8 @@ export const translations: Record<Locale, TranslationSet> = {
       distance: 'Entfernung',
       anyDistance: 'Beliebige Entfernung',
       withinKm: (km) => `Bis ${km} km`,
+      venues: 'Orte',
+      venueKinds: { all: 'Alle', gallery: 'Galerien', museum: 'Museen' },
       locationHint: {
         idle: 'Teile deinen Standort, um nach Entfernung zu sortieren und Termine in der Nähe zu filtern.',
         prompt: 'Teile deinen Standort, um nach Entfernung zu sortieren und Termine in der Nähe zu filtern.',
@@ -450,6 +458,7 @@ export const translations: Record<Locale, TranslationSet> = {
     },
     row: {
       allDay: 'Ganztägig',
+      opens: 'Beginn',
       until: (date) => `bis ${date}`,
       nearYou: 'In der Nähe',
       showDetails: 'Details anzeigen',

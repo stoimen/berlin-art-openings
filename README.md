@@ -84,6 +84,11 @@ Current sources, each with its own parser (`scripts/import-events.ts`):
 - Berlin Art Link — the weekly "This week's events" article
 - berlin.de — exhibitions via schema.org JSON-LD
 - Kunstkalender (Landesverband Berliner Galerien) — exhibitions on view today and the next 7 days
+- KW Institute for Contemporary Art — current and upcoming exhibitions (start date from each exhibition page) and the events page (talks, screenings, performances, curator tours)
+- C/O Berlin — current and upcoming exhibitions
+- Berlinische Galerie — current and preview exhibitions
+
+Museums and institutions are listed in `src/utils/venues.ts` (one name per place, address, kind). Their spellings are unified on import, and the app can show galleries or museums only. When a museum publishes its own programme, aggregator exhibitions at that museum are dropped (they are often the same shows under German titles); their openings and talks stay. Exhibitions that have not opened yet are shown on their first day (up to 45 days ahead) and move to "On view" once running.
 
 ArtRabbit (blocks automated requests) and visitBerlin (tourist listings already covered by berlin.de) were dropped. When the same event comes from several sources, records are merged by venue, day and title similarity; the higher-priority source wins.
 
