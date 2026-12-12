@@ -1587,5 +1587,117 @@
     "address": "Neue Grünstraße 11, 10179, Berlin",
     "displayName": "11, Neue Grünstraße, Luisenstadt, Mitte, Berlin, 10179, Germany",
     "updatedAt": "2026-12-07T16:42:33.722Z"
+  },
+  "coords:52.57935,13.36258": {
+    "latitude": 52.579347,
+    "longitude": 13.362585,
+    "address": "Kopenhagener Straße, 13407, Berlin",
+    "displayName": "Kopenhagener Straße, Reinickendorf, Berlin, 13407, Germany",
+    "updatedAt": "2026-12-12T12:30:54.059Z"
+  },
+  "zähringerstraße 22, 10707 berlin-wilmersdorf": {
+    "latitude": 52.4963486,
+    "longitude": 13.3087074,
+    "address": "Zähringerstraße 22, 10707, Berlin",
+    "displayName": "22, Zähringerstraße, Fasanenkiez, Wilmersdorf, Charlottenburg-Wilmersdorf, Berlin, 10707, Germany",
+    "updatedAt": "2026-12-12T12:30:55.365Z"
+  },
+  "am sudhaus 3, 12053 berlin": {
+    "latitude": 52.4794637,
+    "longitude": 13.431275,
+    "address": "Am Sudhaus 3, 12053, Berlin",
+    "displayName": "Kindl - Zentrum für zeitgenössische Kunst, 3, Am Sudhaus, Rollbergsiedlung, Flughafenkiez, Neukölln, Berlin, 12053, Germany",
+    "updatedAt": "2026-12-12T12:30:56.967Z"
+  },
+  "coords:52.47161,13.42880": {
+    "latitude": 52.4716108,
+    "longitude": 13.4288041,
+    "address": "Hermannstraße 86, 12051, Berlin",
+    "displayName": "86, Hermannstraße, Körnerkiez, Neukölln, Berlin, 12051, Germany",
+    "updatedAt": "2026-12-12T12:30:58.372Z"
+  },
+  "bleibtreustraße 3, 10623 berlin": {
+    "latitude": 52.5069171,
+    "longitude": 13.3200667,
+    "address": "Bleibtreustraße 3, 10623, Berlin",
+    "displayName": "3, Bleibtreustraße, Charlottenburg, Charlottenburg-Wilmersdorf, Berlin, 10623, Germany",
+    "updatedAt": "2026-12-12T12:30:59.835Z"
+  },
+  "am festungsgraben 2, 10117 berlin": {
+    "latitude": 52.5190141,
+    "longitude": 13.3950767,
+    "address": "Am Festungsgraben 2, 10117, Berlin",
+    "displayName": "Maxim Gorky Theatre, 2, Am Festungsgraben, Friedrichswerder, Dorotheenstadt, Mitte, Berlin, 10117, Germany",
+    "updatedAt": "2026-12-12T12:31:01.429Z"
+  },
+  "sophienstraße 18, 10178 berlin": {
+    "latitude": 52.5258825,
+    "longitude": 13.4016022,
+    "address": "Sophienstraße 18, 10178, Berlin",
+    "displayName": "Sophiensæle, 18, Sophienstraße, Spandauer Vorstadt, Mitte, Berlin, 10178, Germany",
+    "updatedAt": "2026-12-12T12:31:03.041Z"
+  },
+  "schröderstraße 1, 10115 berlin-mitte": {
+    "latitude": 52.5300657,
+    "longitude": 13.3924184,
+    "address": "Schröderstraße 1, 10115, Berlin",
+    "displayName": "1, Schröderstraße, Oranienburger Vorstadt, Mitte, Berlin, 10115, Germany",
+    "updatedAt": "2026-12-12T12:31:04.585Z"
+  },
+  "wiclefstraße 32, 10551 berlin": {
+    "latitude": 52.5313623,
+    "longitude": 13.3296189,
+    "address": "Wiclefstraße 32, 10551, Berlin",
+    "displayName": "32, Wiclefstraße, Beusselkiez, Moabit, Mitte, Berlin, 10551, Germany",
+    "updatedAt": "2026-12-12T12:31:06.136Z"
+  },
+  "linienstraße 148, 10115 berlin-mitte": {
+    "latitude": 52.5270755,
+    "longitude": 13.3918812,
+    "address": "Linienstraße 148, 10115, Berlin",
+    "displayName": "Rasche Ripken, 148, Linienstraße, Oranienburger Vorstadt, Mitte, Berlin, 10115, Germany",
+    "updatedAt": "2026-12-12T12:31:07.676Z"
+  },
+  "coords:52.50135,13.36470": {
+    "latitude": 52.5013534,
+    "longitude": 13.3646989,
+    "address": "Potsdamer Straße 93, 10785, Berlin",
+    "displayName": "Harb, 93, Potsdamer Straße, Lützowviertel, Tiergarten, Mitte, Berlin, 10785, Germany",
+    "updatedAt": "2026-12-12T12:31:09.067Z"
+  },
+  "schaperstraße 14, 10719 berlin-charlottenburg": {
+    "latitude": 52.4997013,
+    "longitude": 13.3303584,
+    "address": "Schaperstraße 14, 10719, Berlin",
+    "displayName": "Meyer Riegger, 14, Schaperstraße, Fasanenkiez, Wilmersdorf, Charlottenburg-Wilmersdorf, Berlin, 10719, Germany",
+    "updatedAt": "2026-12-12T12:31:10.513Z"
+  },
+  "charlottenstraße 13, 10969 berlin-kreuzberg": {
+    "latitude": 52.5070072,
+    "longitude": 13.3925904,
+    "address": "Charlottenstraße 13, 10969, Berlin",
+    "displayName": "13, Charlottenstraße, Zeitungsviertel, Kreuzberg, Friedrichshain-Kreuzberg, Berlin, 10969, Germany",
+    "updatedAt": "2026-12-12T12:31:16.899Z"
+  },
+  "linienstraße 155, 10115 berlin-mitte": {
+    "latitude": 52.5275959,
+    "longitude": 13.3940895,
+    "address": "Linienstraße 155, 10115, Berlin",
+    "displayName": "neugerriemschneider, 155, Linienstraße, Spandauer Vorstadt, Mitte, Berlin, 10115, Germany",
+    "updatedAt": "2026-12-12T12:31:18.554Z"
+  },
+  "knesebeckstraße 90, 10623 berlin-charlottenburg": {
+    "latitude": 52.5081211,
+    "longitude": 13.3230693,
+    "address": "Knesebeckstraße 90, 10623, Berlin",
+    "displayName": "90, Knesebeckstraße, Charlottenburg, Charlottenburg-Wilmersdorf, Berlin, 10623, Germany",
+    "updatedAt": "2026-12-12T12:31:19.779Z"
+  },
+  "linienstraße 107, 10115 berlin-mitte": {
+    "latitude": 52.5279452,
+    "longitude": 13.3942567,
+    "address": "Linienstraße 107, 10115, Berlin",
+    "displayName": "107, Linienstraße, Spandauer Vorstadt, Mitte, Berlin, 10115, Germany",
+    "updatedAt": "2026-12-12T12:31:21.149Z"
   }
 }
