@@ -1,4 +1,4 @@
-import type { FilterState } from '../types';
+import type { EventSource, FilterState } from '../types';
 import { sourceLabels } from '../api/events';
 import { useI18n } from '../i18n-context';
 import { getTimeframeOptions } from '../utils/date';
@@ -8,13 +8,15 @@ export type { FilterState };
 type FiltersProps = {
   value: FilterState;
   hasLocation: boolean;
+  /** Sources present in the loaded data; the source filter offers only these. */
+  availableSources: EventSource[];
   onChange: (nextValue: FilterState) => void;
   onReset: () => void;
 };
 
 const distanceOptions = ['all', 1, 3, 5, 10, 20] as const;
 
-export function Filters({ value, hasLocation, onChange, onReset }: FiltersProps) {
+export function Filters({ value, hasLocation, availableSources, onChange, onReset }: FiltersProps) {
   const { locale, copy } = useI18n();
   const timeframeOptions = getTimeframeOptions(locale);
 
@@ -63,11 +65,13 @@ export function Filters({ value, hasLocation, onChange, onReset }: FiltersProps)
             onChange={(event) => onChange({ ...value, source: event.target.value as FilterState['source'] })}
           >
             <option value="all">{copy.filters.allSources}</option>
-            {Object.entries(sourceLabels).map(([source, label]) => (
-              <option key={source} value={source}>
-                {label}
-              </option>
-            ))}
+            {(Object.keys(sourceLabels) as EventSource[])
+              .filter((source) => availableSources.includes(source))
+              .map((source) => (
+                <option key={source} value={source}>
+                  {sourceLabels[source]}
+                </option>
+              ))}
           </select>
         </label>
 

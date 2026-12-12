@@ -94,9 +94,7 @@ function AppContent() {
           return;
         }
 
-        setErrorMessage(
-          error instanceof Error ? error.message : 'Unknown error while loading events.',
-        );
+        setErrorMessage(error instanceof Error ? error.message : 'Unknown error while loading events.');
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -192,6 +190,7 @@ function AppContent() {
     );
   }
 
+  const availableSources = [...new Set(events.map((event) => event.source))];
   const nearbyCount = displayedEvents.filter((event) => event.distanceKm !== undefined).length;
   const locationEnabled = status === 'granted' && latitude !== undefined && longitude !== undefined;
 
@@ -209,7 +208,13 @@ function AppContent() {
     >
       <LocationPermission status={status} errorMessage={locationError} onRequest={requestLocation} />
 
-      <Filters value={filters} hasLocation={status === 'granted'} onChange={setFilters} onReset={resetFilters} />
+      <Filters
+        value={filters}
+        hasLocation={status === 'granted'}
+        availableSources={availableSources}
+        onChange={setFilters}
+        onReset={resetFilters}
+      />
 
       {loading && events.length === 0 ? (
         <section className="state-panel" aria-live="polite">
@@ -220,7 +225,9 @@ function AppContent() {
         </section>
       ) : null}
 
-      {errorMessage ? <ErrorState message={translateLoadErrorMessage(errorMessage, locale)} onRetry={handleRefresh} /> : null}
+      {errorMessage ? (
+        <ErrorState message={translateLoadErrorMessage(errorMessage, locale)} onRetry={handleRefresh} />
+      ) : null}
 
       {!errorMessage && !loading && displayedEvents.length === 0 ? (
         <EmptyState hasFilters={hasFiltersApplied} savedOnly={filters.savedOnly} favoriteCount={favoriteIds.length} />

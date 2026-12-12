@@ -74,17 +74,17 @@ The importer is intentionally modular:
 
 - one importer entry per source
 - isolated failure handling so one bad source does not break the whole import
-- TODO comments where source-specific parsing should be tightened
+- per-source counts in `public/data/meta.json`
 
-Current supported source list:
+Current sources, each with its own parser (`scripts/import-events.ts`):
 
-- INDEX Berlin
-- ART@Berlin
-- Berlin Art Link
-- ArtRabbit Berlin
-- berlin.de exhibitions
-- visitBerlin contemporary art events
-- Kunstkalender Berlin
+- INDEX Berlin — events list page (openings, talks, performances, screenings)
+- ART@Berlin — WordPress REST API (`ajde_events`) for the list, each event page for time, place and kind (vernissage / finissage)
+- Berlin Art Link — the weekly "This week's events" article
+- berlin.de — exhibitions via schema.org JSON-LD
+- Kunstkalender (Landesverband Berliner Galerien) — exhibitions on view today and the next 7 days
+
+ArtRabbit (blocks automated requests) and visitBerlin (tourist listings already covered by berlin.de) were dropped. When the same event comes from several sources, records are merged by venue, day and title similarity; the higher-priority source wins.
 
 ## Geocoding venues
 
