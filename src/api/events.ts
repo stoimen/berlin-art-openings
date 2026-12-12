@@ -10,6 +10,9 @@ const validSources = new Set<EventSource>([
   'berlin_de',
   'visitberlin',
   'kunstkalender',
+  'kw',
+  'co_berlin',
+  'berlinische_galerie',
   'manual',
 ]);
 
@@ -30,6 +33,9 @@ export const sourceLabels: Record<EventSource, string> = {
   berlin_de: 'berlin.de',
   visitberlin: 'visitBerlin',
   kunstkalender: 'Kunstkalender',
+  kw: 'KW Institute',
+  co_berlin: 'C/O Berlin',
+  berlinische_galerie: 'Berlinische Galerie',
   manual: 'Manual',
 };
 
@@ -41,6 +47,9 @@ export const sourceReliability: Record<EventSource, number> = {
   berlin_de: 2,
   visitberlin: 3,
   kunstkalender: 4,
+  kw: 1,
+  co_berlin: 1,
+  berlinische_galerie: 1,
   manual: 2,
 };
 

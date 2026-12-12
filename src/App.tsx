@@ -315,7 +315,13 @@ function AppContent() {
 
         {showList ? (
           <aside className="aside" aria-label={copy.onView.title}>
-            <OnView events={onViewEvents} openEventId={deepLinkedEventId} onToggleFavorite={handleToggleFavorite} />
+            <OnView
+              events={onViewEvents}
+              openEventId={deepLinkedEventId}
+              venueKind={filters.venueKind}
+              onVenueKindChange={(venueKind) => setFilters((current) => ({ ...current, venueKind }))}
+              onToggleFavorite={handleToggleFavorite}
+            />
           </aside>
         ) : null}
       </div>

@@ -1,3 +1,5 @@
+import type { VenueKind } from './utils/venues';
+
 export type EventSource =
   | 'indexberlin'
   | 'artatberlin'
@@ -6,6 +8,9 @@ export type EventSource =
   | 'berlin_de'
   | 'visitberlin'
   | 'kunstkalender'
+  | 'kw'
+  | 'co_berlin'
+  | 'berlinische_galerie'
   | 'manual';
 
 export type ArtEvent = {
@@ -42,6 +47,7 @@ export type FilterState = {
   search: string;
   source: 'all' | EventSource;
   maxDistanceKm: 'all' | number;
+  venueKind: 'all' | VenueKind;
 };
 
 export const DAY_FILTERS = ['day-0', 'day-1', 'day-2', 'day-3', 'day-4', 'day-5', 'day-6'] as const;

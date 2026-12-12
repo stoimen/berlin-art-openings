@@ -5,7 +5,7 @@ import type { DisplayEvent } from '../types';
 import { NEAR_YOU_THRESHOLD_KM, SHARE_RESET_DELAY_MS } from '../constants';
 import { sourceLabels } from '../api/events';
 import { formatDistanceShort } from '../utils/distance';
-import { formatDateRange, formatShortDate, formatTime, getDaysLeft } from '../utils/date';
+import { formatDateRange, formatShortDate, formatTime, getDaysLeft, isUpcomingExhibitionStart } from '../utils/date';
 import { downloadEventIcs } from '../utils/ics';
 import { Icon } from './Icon';
 
@@ -102,6 +102,8 @@ export function EventRow({ event, variant = 'dated', initiallyOpen = false, onTo
             <strong>{start}</strong>
             {end ? <span>– {end}</span> : null}
           </>
+        ) : isUpcomingExhibitionStart(event) ? (
+          <strong className="row-opens">{copy.row.opens}</strong>
         ) : (
           <span>{copy.row.allDay}</span>
         )}

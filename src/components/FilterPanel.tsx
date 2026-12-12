@@ -5,6 +5,7 @@ import { useI18n } from '../i18n-context';
 import { Icon } from './Icon';
 
 const distanceOptions = ['all', 1, 3, 5, 10] as const;
+const venueOptions = ['all', 'gallery', 'museum'] as const;
 
 type FilterPanelProps = {
   open: boolean;
@@ -88,6 +89,22 @@ export function FilterPanel({
               ))}
           </select>
         </label>
+
+        <fieldset className="field">
+          <legend>{copy.panel.venues}</legend>
+          <div className="segmented">
+            {venueOptions.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={value.venueKind === option}
+                onClick={() => onChange({ ...value, venueKind: option })}
+              >
+                {copy.panel.venueKinds[option]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
         <fieldset className="field">
           <legend>{copy.panel.distance}</legend>

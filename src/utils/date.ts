@@ -257,6 +257,15 @@ export function isOnViewEvent(event: ArtEvent) {
   );
 }
 
+/** An exhibition that has not opened yet: listed on its first day instead of under "On view". */
+export function isUpcomingExhibitionStart(event: ArtEvent, now = new Date()) {
+  return (
+    isOnViewEvent(event) &&
+    Boolean(event.exhibitionStart) &&
+    (event.exhibitionStart as string).slice(0, 10) > getBerlinDateKey(now)
+  );
+}
+
 /** Whole Berlin days from today until the event's last day (0 = ends today). */
 export function getDaysLeft(event: ArtEvent, now = new Date()) {
   if (!event.exhibitionEnd) {
