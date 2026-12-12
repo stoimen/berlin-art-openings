@@ -104,7 +104,12 @@ describe('normalizeAndDeduplicateEvents', () => {
   });
 
   it('prefers the more reliable source when deduplicating', () => {
-    const reliable = rawEvent({ id: 'reliable', source: 'indexberlin', openingStart: '2026-05-10T18:00:00Z', description: 'Detailed description' });
+    const reliable = rawEvent({
+      id: 'reliable',
+      source: 'indexberlin',
+      openingStart: '2026-05-10T18:00:00Z',
+      description: 'Detailed description',
+    });
     const less = rawEvent({ id: 'less', source: 'artrabbit', openingStart: '2026-05-10T18:00:00Z' });
     const result = normalizeAndDeduplicateEvents([less, reliable]);
     expect(result[0].source).toBe('indexberlin');
@@ -129,5 +134,58 @@ describe('normalizeAndDeduplicateEvents', () => {
     const earlier = rawEvent({ id: 'earlier', title: 'Show A', openingStart: '2026-05-01T18:00:00Z' });
     const result = normalizeAndDeduplicateEvents([later, earlier]) as ArtEvent[];
     expect(result[0].openingStart?.startsWith('2026-05')).toBe(true);
+  });
+});
+
+describe('exhibition runs stored as opening windows', () => {
+  it('moves a multi-month "opening" into the exhibition dates', () => {
+    const event = normalizeEvent(
+      validRaw({
+        source: 'berlin_de',
+        eventType: 'exhibition',
+        openingStart: '2026-03-26T23:00:00.000Z',
+        openingEnd: '2027-01-03T22:59:59.000Z',
+        exhibitionStart: '2026-03-26',
+        exhibitionEnd: '2027-01-03',
+      }),
+    );
+
+    expect(event?.openingStart).toBeUndefined();
+    expect(event?.openingEnd).toBeUndefined();
+    expect(event?.exhibitionStart).toBe('2026-03-27');
+    expect(event?.exhibitionEnd).toBe('2027-01-03');
+    expect(event?.eventType).toBe('exhibition');
+  });
+
+  it('keeps a normal evening opening as is', () => {
+    const event = normalizeEvent(
+      validRaw({ openingStart: '2026-12-12T17:00:00.000Z', openingEnd: '2026-12-12T20:00:00.000Z' }),
+    );
+    expect(event?.openingStart).toBe('2026-12-12T17:00:00.000Z');
+    expect(event?.eventType).toBe('opening');
+  });
+});
+
+describe('coordinates', () => {
+  const base = {
+    id: 'x',
+    title: 'Show',
+    venue: 'Galerie',
+    eventType: 'opening',
+    source: 'indexberlin',
+    sourceUrl: 'https://example.com',
+    lastUpdated: '2026-12-01T00:00:00Z',
+  };
+
+  it('keeps coordinates in Berlin', () => {
+    const event = normalizeEvent({ ...base, latitude: 52.52, longitude: 13.4 });
+    expect(event?.latitude).toBe(52.52);
+    expect(event?.longitude).toBe(13.4);
+  });
+
+  it('drops coordinates far from Berlin (geocoding mistakes)', () => {
+    const event = normalizeEvent({ ...base, latitude: 51.165691, longitude: 10.451526 });
+    expect(event?.latitude).toBeUndefined();
+    expect(event?.longitude).toBeUndefined();
   });
 });

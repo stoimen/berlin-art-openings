@@ -40,7 +40,9 @@ describe('formatDistanceForLocale (en)', () => {
   });
 
   it('returns generic unavailable when location enabled but distance is still undefined', () => {
-    expect(formatDistanceForLocale(undefined, { locationEnabled: true, hasCoordinates: true }, 'en')).toBe('Distance unavailable');
+    expect(formatDistanceForLocale(undefined, { locationEnabled: true, hasCoordinates: true }, 'en')).toBe(
+      'Distance unavailable',
+    );
   });
 
   it('formats sub-kilometre distances in metres', () => {
@@ -70,7 +72,9 @@ describe('formatDistanceForLocale (de)', () => {
   });
 
   it('returns generic unavailable when location enabled but distance is still undefined', () => {
-    expect(formatDistanceForLocale(undefined, { locationEnabled: true, hasCoordinates: true }, 'de')).toBe('Distanz nicht verfügbar');
+    expect(formatDistanceForLocale(undefined, { locationEnabled: true, hasCoordinates: true }, 'de')).toBe(
+      'Distanz nicht verfügbar',
+    );
   });
 
   it('formats sub-kilometre distances in metres', () => {
@@ -79,7 +83,9 @@ describe('formatDistanceForLocale (de)', () => {
 
   it('formats kilometre distances with one decimal using German number formatting', () => {
     // German locale uses comma as decimal separator: 2,6
-    expect(formatDistanceForLocale(2.567, { locationEnabled: true, hasCoordinates: true }, 'de')).toBe('2,6 km entfernt');
+    expect(formatDistanceForLocale(2.567, { locationEnabled: true, hasCoordinates: true }, 'de')).toBe(
+      '2,6 km entfernt',
+    );
   });
 
   it('formats exactly 1 km', () => {

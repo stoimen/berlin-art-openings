@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-12T10:56:32.869Z",
+  "totalEvents": 231,
+  "sources": {
+    "indexberlin": {
+      "status": "ok",
+      "count": 96,
+      "consecutiveProblems": 0,
+      "lastSuccess": "2026-12-12T10:56:32.869Z"
+    },
+    "artatberlin": {
+      "status": "ok",
+      "count": 50,
+      "consecutiveProblems": 0,
+      "lastSuccess": "2026-12-12T10:56:32.869Z"
+    },
+    "berlinartlink": {
+      "status": "ok",
+      "count": 16,
+      "consecutiveProblems": 0,
+      "lastSuccess": "2026-12-12T10:56:32.869Z"
+    },
+    "berlin_de": {
+      "status": "ok",
+      "count": 24,
+      "consecutiveProblems": 0,
+      "lastSuccess": "2026-12-12T10:56:32.869Z"
+    },
+    "kunstkalender": {
+      "status": "ok",
+      "count": 104,
+      "consecutiveProblems": 0,
+      "lastSuccess": "2026-12-12T10:56:32.869Z"
+    }
+  }
+}

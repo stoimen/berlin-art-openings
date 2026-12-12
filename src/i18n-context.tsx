@@ -1,11 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import {
-  LOCALE_STORAGE_KEY,
-  detectPreferredLocale,
-  getLocaleName,
-  translations,
-  type Locale,
-} from './i18n';
+import { LOCALE_STORAGE_KEY, detectPreferredLocale, getLocaleName, translations, type Locale } from './i18n';
 
 type I18nContextValue = {
   locale: Locale;

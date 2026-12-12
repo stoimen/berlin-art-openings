@@ -1,12 +1,18 @@
-import { startTransition, useEffect, useRef, useState } from 'react';
-import { loadEvents } from './api/events';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
+import { loadEvents, sourceLabels } from './api/events';
+import { DayStrip } from './components/DayStrip';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
 import { EventList } from './components/EventList';
-import { Filters } from './components/Filters';
-import { Layout } from './components/Layout';
-import { LocationPermission } from './components/LocationPermission';
-import { FAVORITES_STORAGE_KEY } from './constants';
+import { FilterBar } from './components/FilterBar';
+import { FilterPanel } from './components/FilterPanel';
+import { Header } from './components/Header';
+import { LoadingState } from './components/LoadingState';
+import { OnView } from './components/OnView';
+import { MapPanel } from './components/MapPanel';
+import { ViewToggle, type FeedView } from './components/ViewToggle';
+import { formatDateTime } from './utils/date';
+import { FAVORITES_STORAGE_KEY, VIEW_STORAGE_KEY } from './constants';
 import { useEventFilters } from './hooks/useEventFilters';
 import { useGeolocation } from './hooks/useGeolocation';
 import { I18nProvider, useI18n } from './i18n-context';
@@ -55,6 +61,14 @@ function readFavoriteIds() {
   }
 }
 
+function readStoredView(): FeedView {
+  try {
+    return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'map' ? 'map' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
 function AppContent() {
   const { locale, copy } = useI18n();
   const [events, setEvents] = useState<ArtEvent[]>([]);
@@ -64,16 +78,24 @@ function AppContent() {
   const [lastUpdated, setLastUpdated] = useState<string>();
   const [favoriteIds, setFavoriteIds] = useState<string[]>(readFavoriteIds);
   const [deepLinkedEventId, setDeepLinkedEventId] = useState<string | undefined>(readDeepLinkedEventId);
+  const [panelOpen, setPanelOpen] = useState(false);
+  // A shared event link always opens in the list.
+  const [view, setView] = useState<FeedView>(() => (readDeepLinkedEventId() ? 'list' : readStoredView()));
   const scrolledDeepLinkRef = useRef<string | undefined>(undefined);
 
-  const { status, latitude, longitude, errorMessage: locationError, requestLocation } = useGeolocation();
+  const { status, latitude, longitude, requestLocation } = useGeolocation();
   const location = { status, latitude, longitude };
 
-  const { filters, setFilters, resetFilters, displayedEvents, hasFiltersApplied } = useEventFilters(
-    events,
-    favoriteIds,
-    location,
-  );
+  const {
+    filters,
+    setFilters,
+    resetFilters,
+    displayedEvents,
+    onViewEvents,
+    dayCounts,
+    activeFilterCount,
+    hasFiltersApplied,
+  } = useEventFilters(events, favoriteIds, location);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,9 +116,7 @@ function AppContent() {
           return;
         }
 
-        setErrorMessage(
-          error instanceof Error ? error.message : 'Unknown error while loading events.',
-        );
+        setErrorMessage(error instanceof Error ? error.message : 'Unknown error while loading events.');
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -109,14 +129,22 @@ function AppContent() {
   }, [refreshTick]);
 
   useEffect(() => {
-    window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIds));
+    try {
+      window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIds));
+    } catch {
+      // Storage can be unavailable (private mode); favourites then last for the session.
+    }
   }, [favoriteIds]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
-      return undefined;
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, view);
+    } catch {
+      // Ignore unavailable storage.
     }
+  }, [view]);
 
+  useEffect(() => {
     function handleHashChange() {
       scrolledDeepLinkRef.current = undefined;
       setDeepLinkedEventId(readDeepLinkedEventId());
@@ -132,30 +160,22 @@ function AppContent() {
 
   useEffect(() => syncEventStructuredData(events), [events]);
 
+  // A shared link must show its event, whatever filters are set.
   useEffect(() => {
-    if (!deepLinkedEventId) {
+    if (!deepLinkedEventId || !events.some((event) => event.id === deepLinkedEventId)) {
       return;
     }
 
-    const deepLinkedEvent = events.find((event) => event.id === deepLinkedEventId);
-    if (!deepLinkedEvent || deepLinkedEvent.eventType === 'opening') {
-      return;
+    const visible =
+      displayedEvents.some((event) => event.id === deepLinkedEventId) ||
+      onViewEvents.some((event) => event.id === deepLinkedEventId);
+    if (!visible && hasFiltersApplied) {
+      resetFilters();
     }
-
-    setFilters((current) => (current.openingsOnly ? { ...current, openingsOnly: false } : current));
-  }, [deepLinkedEventId, events, setFilters]);
+  }, [deepLinkedEventId, events]);
 
   useEffect(() => {
-    if (!deepLinkedEventId) {
-      scrolledDeepLinkRef.current = undefined;
-      return;
-    }
-
-    if (scrolledDeepLinkRef.current === deepLinkedEventId) {
-      return;
-    }
-
-    if (!displayedEvents.some((event) => event.id === deepLinkedEventId)) {
+    if (!deepLinkedEventId || scrolledDeepLinkRef.current === deepLinkedEventId) {
       return;
     }
 
@@ -165,16 +185,36 @@ function AppContent() {
     }
 
     scrolledDeepLinkRef.current = deepLinkedEventId;
-
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-
     window.requestAnimationFrame(() => {
-      targetElement.scrollIntoView({ block: 'start', behavior });
-      if (targetElement instanceof HTMLElement) {
-        targetElement.focus({ preventScroll: true });
-      }
+      targetElement.scrollIntoView({ block: 'center', behavior });
+      targetElement.focus({ preventScroll: true });
     });
-  }, [deepLinkedEventId, displayedEvents]);
+  }, [deepLinkedEventId, displayedEvents, onViewEvents]);
+
+  const closePanel = useCallback(() => setPanelOpen(false), []);
+
+  function handleViewChange(next: FeedView) {
+    setView(next);
+    if (next === 'map') {
+      // Bring the whole map into view on small screens.
+      window.requestAnimationFrame(() => {
+        const toggle = document.querySelector('.view-toggle');
+        if (toggle && toggle.getBoundingClientRect().top > window.innerHeight * 0.3) {
+          toggle.scrollIntoView({ block: 'start' });
+        }
+      });
+    }
+  }
+
+  function handleSelectFromMap(eventId: string) {
+    setView('list');
+    scrolledDeepLinkRef.current = undefined;
+    setDeepLinkedEventId(eventId);
+    const url = new URL(window.location.href);
+    url.hash = eventId;
+    window.history.replaceState(window.history.state, '', url.toString());
+  }
 
   function handleRefresh() {
     scrolledDeepLinkRef.current = undefined;
@@ -192,44 +232,108 @@ function AppContent() {
     );
   }
 
-  const nearbyCount = displayedEvents.filter((event) => event.distanceKm !== undefined).length;
-  const locationEnabled = status === 'granted' && latitude !== undefined && longitude !== undefined;
+  const availableSources = [...new Set(events.map((event) => event.source))];
+  const showList = !errorMessage && !(loading && events.length === 0);
+  const nothingToShow = showList && displayedEvents.length === 0 && onViewEvents.length === 0;
 
   return (
-    <Layout
-      totalEvents={events.length}
-      nearbyCount={nearbyCount}
-      favoriteCount={favoriteIds.length}
-      locationEnabled={locationEnabled}
-      locationStatus={status}
-      lastUpdated={lastUpdated}
-      isRefreshing={loading && events.length > 0}
-      onRefresh={handleRefresh}
-      onRequestLocation={requestLocation}
-    >
-      <LocationPermission status={status} errorMessage={locationError} onRequest={requestLocation} />
+    <div id="top" className="app">
+      <a className="skip-link" href="#events">
+        {copy.skipToContent}
+      </a>
 
-      <Filters value={filters} hasLocation={status === 'granted'} onChange={setFilters} onReset={resetFilters} />
+      <Header
+        search={filters.search}
+        onSearchChange={(search) => setFilters((current) => ({ ...current, search }))}
+        locationStatus={status}
+        onRequestLocation={() => requestLocation('manual')}
+        isRefreshing={loading && events.length > 0}
+        onRefresh={handleRefresh}
+      />
 
-      {loading && events.length === 0 ? (
-        <section className="state-panel" aria-live="polite">
-          <h2>{copy.loadingState.title}</h2>
+      <div className="layout">
+        <FilterPanel
+          open={panelOpen}
+          value={filters}
+          availableSources={availableSources}
+          locationStatus={status}
+          resultCount={displayedEvents.length + onViewEvents.length}
+          onChange={setFilters}
+          onReset={resetFilters}
+          onRequestLocation={() => requestLocation('manual')}
+          onClose={closePanel}
+        />
+
+        <main id="events" className="feed" tabIndex={-1}>
+          <h1 className="visually-hidden">{copy.documentTitle}</h1>
+          <p className="tagline">{copy.header.tagline}</p>
+          <DayStrip
+            value={filters.timeframe}
+            counts={dayCounts}
+            onChange={(timeframe) => setFilters((current) => ({ ...current, timeframe }))}
+          />
+          <FilterBar
+            value={filters}
+            activeFilterCount={activeFilterCount}
+            onChange={setFilters}
+            onOpenPanel={() => setPanelOpen(true)}
+          />
+          <ViewToggle value={view} onChange={handleViewChange} />
+
+          {loading && events.length === 0 ? <LoadingState /> : null}
+
+          {errorMessage ? (
+            <ErrorState message={translateLoadErrorMessage(errorMessage, locale)} onRetry={handleRefresh} />
+          ) : null}
+
+          {nothingToShow ? (
+            <EmptyState
+              hasFilters={hasFiltersApplied}
+              savedOnly={filters.savedOnly}
+              favoriteCount={favoriteIds.length}
+              onReset={resetFilters}
+            />
+          ) : null}
+
+          {showList && view === 'map' && !nothingToShow ? (
+            <MapPanel
+              dated={displayedEvents}
+              onView={onViewEvents}
+              userLocation={latitude !== undefined && longitude !== undefined ? { latitude, longitude } : undefined}
+              onSelectEvent={handleSelectFromMap}
+            />
+          ) : null}
+
+          {showList && view === 'list' && displayedEvents.length > 0 ? (
+            <EventList
+              events={displayedEvents}
+              openEventId={deepLinkedEventId}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          ) : null}
+        </main>
+
+        {showList ? (
+          <aside className="aside" aria-label={copy.onView.title}>
+            <OnView events={onViewEvents} openEventId={deepLinkedEventId} onToggleFavorite={handleToggleFavorite} />
+          </aside>
+        ) : null}
+      </div>
+
+      <footer className="footer">
+        <div className="footer-inner">
+          <p>{copy.footer.about}</p>
           <p>
-            {copy.loadingState.description} <code>/data/events.json</code>.
+            {lastUpdated ? <>{copy.footer.updated(formatDateTime(lastUpdated, locale))} · </> : null}
+            {copy.footer.sources}:{' '}
+            {availableSources
+              .filter((source) => source !== 'manual')
+              .map((source) => sourceLabels[source])
+              .join(', ')}
           </p>
-        </section>
-      ) : null}
-
-      {errorMessage ? <ErrorState message={translateLoadErrorMessage(errorMessage, locale)} onRetry={handleRefresh} /> : null}
-
-      {!errorMessage && !loading && displayedEvents.length === 0 ? (
-        <EmptyState hasFilters={hasFiltersApplied} savedOnly={filters.savedOnly} favoriteCount={favoriteIds.length} />
-      ) : null}
-
-      {!errorMessage && displayedEvents.length > 0 ? (
-        <EventList events={displayedEvents} locationEnabled={locationEnabled} onToggleFavorite={handleToggleFavorite} />
-      ) : null}
-    </Layout>
+        </div>
+      </footer>
+    </div>
   );
 }
 

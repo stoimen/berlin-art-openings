@@ -7,10 +7,12 @@ const MAX_STRUCTURED_DATA_EVENTS = 24;
 export const SITE_TITLE = 'Berlin Art Openings';
 export const SITE_DESCRIPTION =
   'Berlin art openings, exhibitions, and nearby gallery listings with dates, venues, and shareable links.';
-export const DEFAULT_SOCIAL_IMAGE_PATH = 'social-card.svg';
+export const DEFAULT_SOCIAL_IMAGE_PATH = 'social-card.png';
 
 function sortByAnchorDate(left: ArtEvent, right: ArtEvent) {
-  return getEventAnchorDate(left).getTime() - getEventAnchorDate(right).getTime() || left.title.localeCompare(right.title);
+  return (
+    getEventAnchorDate(left).getTime() - getEventAnchorDate(right).getTime() || left.title.localeCompare(right.title)
+  );
 }
 
 export function getSiteUrl() {

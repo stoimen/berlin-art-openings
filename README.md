@@ -9,6 +9,7 @@ Berlin Art Openings is a mobile-first React + TypeScript + Vite PWA for browsing
 - Filters for the next 5 days, `This week`, `Openings only`, `Source`, free text, and max distance
 - Favorites stored in `localStorage`
 - One-click `.ics` calendar download per event
+- Map view (Leaflet + CARTO/OpenStreetMap tiles) with one marker per venue
 - Google Maps links for venues
 - Installable PWA with cached shell assets, cached `events.json`, and an offline fallback page
 - GitHub Pages deployment workflow
@@ -74,17 +75,17 @@ The importer is intentionally modular:
 
 - one importer entry per source
 - isolated failure handling so one bad source does not break the whole import
-- TODO comments where source-specific parsing should be tightened
+- per-source counts in `public/data/meta.json`
 
-Current supported source list:
+Current sources, each with its own parser (`scripts/import-events.ts`):
 
-- INDEX Berlin
-- ART@Berlin
-- Berlin Art Link
-- ArtRabbit Berlin
-- berlin.de exhibitions
-- visitBerlin contemporary art events
-- Kunstkalender Berlin
+- INDEX Berlin — events list page (openings, talks, performances, screenings)
+- ART@Berlin — WordPress REST API (`ajde_events`) for the list, each event page for time, place and kind (vernissage / finissage)
+- Berlin Art Link — the weekly "This week's events" article
+- berlin.de — exhibitions via schema.org JSON-LD
+- Kunstkalender (Landesverband Berliner Galerien) — exhibitions on view today and the next 7 days
+
+ArtRabbit (blocks automated requests) and visitBerlin (tourist listings already covered by berlin.de) were dropped. When the same event comes from several sources, records are merged by venue, day and title similarity; the higher-priority source wins.
 
 ## Geocoding venues
 
@@ -110,7 +111,7 @@ Use Nominatim sparingly and only for small, local import batches. For production
 4. Push to `main` to deploy the current repo state.
 5. Optionally run the workflow manually from the `Actions` tab to refresh event data and redeploy immediately.
 
-The Pages workflow also runs automatically once a week on Monday, refreshes `public/data/events.json` and `public/data/venues.json`, commits those generated data files back to `main`, then redeploys the site.
+The Pages workflow also runs automatically every day, refreshes `public/data/events.json` and `public/data/venues.json`, commits those generated data files back to `main`, then redeploys the site.
 
 If you use the geocoding step in GitHub Actions, add a `NOMINATIM_EMAIL` repository secret so requests include a contact email. If branch protection blocks direct pushes from `github-actions[bot]`, allow that bot to push to `main` or the scheduled refresh commit will fail.
 

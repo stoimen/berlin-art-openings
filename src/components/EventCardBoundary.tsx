@@ -11,45 +11,8 @@ type EventCardBoundaryState = {
   hasError: boolean;
 };
 
-function EventCardSkeleton({ message }: { message: string }) {
-  return (
-    <article className="event-card event-card-skeleton" aria-live="polite">
-      <div className="event-card-image-wrap skeleton-block" aria-hidden="true" />
-
-      <div className="event-card-header">
-        <div className="tag-row" aria-hidden="true">
-          <span className="tag skeleton-pill" />
-          <span className="tag skeleton-pill skeleton-pill-wide" />
-        </div>
-        <span className="icon-circle-button skeleton-icon" aria-hidden="true" />
-      </div>
-
-      <div className="event-card-body">
-        <div className="skeleton-copy" aria-hidden="true">
-          <span className="skeleton-line skeleton-line-short" />
-          <span className="skeleton-line skeleton-line-title" />
-          <span className="skeleton-line skeleton-line-medium" />
-        </div>
-
-        <div className="event-meta event-meta-skeleton" aria-hidden="true">
-          <div>
-            <span className="skeleton-line skeleton-line-label" />
-            <span className="skeleton-line skeleton-line-medium" />
-          </div>
-          <div>
-            <span className="skeleton-line skeleton-line-label" />
-            <span className="skeleton-line skeleton-line-long" />
-          </div>
-          <div>
-            <span className="skeleton-line skeleton-line-label" />
-            <span className="skeleton-line skeleton-line-short" />
-          </div>
-        </div>
-      </div>
-
-      <p className="skeleton-message">{message}</p>
-    </article>
-  );
+function EventCardFallback({ message }: { message: string }) {
+  return <p className="row row-fallback">{message}</p>;
 }
 
 class EventCardBoundaryInner extends Component<EventCardBoundaryProps, EventCardBoundaryState> {
@@ -67,7 +30,7 @@ class EventCardBoundaryInner extends Component<EventCardBoundaryProps, EventCard
 
   render() {
     if (this.state.hasError) {
-      return <EventCardSkeleton message={this.props.fallbackMessage} />;
+      return <EventCardFallback message={this.props.fallbackMessage} />;
     }
 
     return this.props.children;
@@ -76,5 +39,5 @@ class EventCardBoundaryInner extends Component<EventCardBoundaryProps, EventCard
 
 export function EventCardBoundary(props: Omit<EventCardBoundaryProps, 'fallbackMessage'>) {
   const { copy } = useI18n();
-  return <EventCardBoundaryInner {...props} fallbackMessage={copy.eventCard.fallback} />;
+  return <EventCardBoundaryInner {...props} fallbackMessage={copy.row.fallback} />;
 }

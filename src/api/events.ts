@@ -1,4 +1,6 @@
+import { isInBerlinArea } from '../utils/berlin-area';
 import type { ArtEvent, EventSource } from '../types';
+import { berlinDateKeyToDate, getBerlinDateKey } from '../utils/berlin-time';
 
 const validSources = new Set<EventSource>([
   'indexberlin',
@@ -76,7 +78,7 @@ function normalizeIsoDateTime(value: unknown) {
   }
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-    return `${text}T00:00:00`;
+    return berlinDateKeyToDate(text)?.toISOString();
   }
 
   const parsed = new Date(text);
@@ -94,7 +96,35 @@ function normalizeIsoDate(value: unknown) {
   }
 
   const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString().slice(0, 10);
+  return Number.isNaN(parsed.getTime()) ? undefined : getBerlinDateKey(parsed);
+}
+
+const MAX_OPENING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Some sources describe a whole exhibition run as one start/end pair, which the
+ * importer used to store as the "opening" window (e.g. March to January). Such
+ * a window is the exhibition period, not an opening.
+ */
+function separateExhibitionRun<T extends Omit<ArtEvent, 'id'>>(event: T): T {
+  if (!event.openingStart || !event.openingEnd) {
+    return event;
+  }
+
+  const start = new Date(event.openingStart);
+  const end = new Date(event.openingEnd);
+  if (end.getTime() - start.getTime() <= MAX_OPENING_WINDOW_MS) {
+    return event;
+  }
+
+  return {
+    ...event,
+    openingStart: undefined,
+    openingEnd: undefined,
+    exhibitionStart: getBerlinDateKey(start),
+    exhibitionEnd: getBerlinDateKey(end),
+    eventType: event.eventType === 'opening' || event.eventType === 'other' ? 'exhibition' : event.eventType,
+  };
 }
 
 function createFallbackId(event: Omit<ArtEvent, 'id'>) {
@@ -170,6 +200,13 @@ function dedupeKey(event: ArtEvent) {
   ].join('::');
 }
 
+function normalizeCoordinates(latitudeValue: unknown, longitudeValue: unknown) {
+  const latitude = normalizeNumber(latitudeValue);
+  const longitude = normalizeNumber(longitudeValue);
+  // Coordinates far outside Berlin are geocoding mistakes; without them the event simply has no distance.
+  return isInBerlinArea(latitude, longitude) ? { latitude, longitude } : {};
+}
+
 export function normalizeEvent(rawEvent: unknown): ArtEvent | undefined {
   if (!rawEvent || typeof rawEvent !== 'object') {
     return undefined;
@@ -188,7 +225,7 @@ export function normalizeEvent(rawEvent: unknown): ArtEvent | undefined {
   }
 
   const normalizedEventType = eventType && validEventTypes.has(eventType) ? eventType : 'other';
-  const baseEvent: Omit<ArtEvent, 'id'> = {
+  const baseEvent: Omit<ArtEvent, 'id'> = separateExhibitionRun({
     title,
     venue,
     eventType: normalizedEventType,
@@ -197,8 +234,7 @@ export function normalizeEvent(rawEvent: unknown): ArtEvent | undefined {
     lastUpdated,
     artist: normalizeText(record.artist),
     address: normalizeText(record.address),
-    latitude: normalizeNumber(record.latitude),
-    longitude: normalizeNumber(record.longitude),
+    ...normalizeCoordinates(record.latitude, record.longitude),
     openingStart: normalizeIsoDateTime(record.openingStart),
     openingEnd: normalizeIsoDateTime(record.openingEnd),
     exhibitionStart: normalizeIsoDate(record.exhibitionStart),
@@ -208,7 +244,7 @@ export function normalizeEvent(rawEvent: unknown): ArtEvent | undefined {
     tags: Array.isArray(record.tags)
       ? record.tags.map((tag) => normalizeText(tag)).filter((tag): tag is string => Boolean(tag))
       : undefined,
-  };
+  });
 
   return {
     id: normalizeText(record.id) ?? createFallbackId(baseEvent),

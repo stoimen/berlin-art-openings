@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatDateRange,
+  formatDateTime,
+  getDisplayAnchorDate,
   getEventAnchorDate,
   getEventEndDate,
   groupEventsByDate,
+  isOnViewEvent,
   isUpcomingEvent,
   matchesTimeframe,
   parseDateValue,
@@ -32,17 +35,15 @@ describe('parseDateValue', () => {
     expect(parseDateValue('')).toBeUndefined();
   });
 
-  it('parses a date-only string as start of day', () => {
-    const result = parseDateValue('2026-05-10');
-    expect(result).toBeInstanceOf(Date);
-    expect(result?.getHours()).toBe(0);
-    expect(result?.getMinutes()).toBe(0);
+  it('parses a date-only string as start of the Berlin day', () => {
+    // Berlin is UTC+2 in May.
+    expect(parseDateValue('2026-05-10')?.toISOString()).toBe('2026-05-09T22:00:00.000Z');
+    // ...and UTC+1 in December.
+    expect(parseDateValue('2026-12-10')?.toISOString()).toBe('2026-12-09T23:00:00.000Z');
   });
 
-  it('parses a date-only string as end of day when endOfDay=true', () => {
-    const result = parseDateValue('2026-05-10', true);
-    expect(result?.getHours()).toBe(23);
-    expect(result?.getSeconds()).toBe(59);
+  it('parses a date-only string as end of the Berlin day when endOfDay=true', () => {
+    expect(parseDateValue('2026-05-10', true)?.toISOString()).toBe('2026-05-10T21:59:59.000Z');
   });
 
   it('parses a full ISO datetime string', () => {
@@ -68,9 +69,7 @@ describe('getEventAnchorDate', () => {
 
   it('falls back to exhibitionStart when openingStart is missing', () => {
     const event = makeEvent({ exhibitionStart: '2026-06-01' });
-    const anchor = getEventAnchorDate(event);
-    expect(anchor.getFullYear()).toBe(2026);
-    expect(anchor.getMonth()).toBe(5); // June is index 5
+    expect(getEventAnchorDate(event).toISOString()).toBe('2026-05-31T22:00:00.000Z');
   });
 
   it('falls back to lastUpdated when no date fields are set', () => {
@@ -187,5 +186,80 @@ describe('groupEventsByDate', () => {
     const groups = groupEventsByDate(events);
     expect(groups[0].events[0].id).toBe('earlier');
     expect(groups[1].events[0].id).toBe('later');
+  });
+});
+
+describe('Berlin time zone handling', () => {
+  it('treats an event at 00:30 Berlin time as belonging to that Berlin day', () => {
+    // 2026-05-07 23:30 UTC is 2026-05-08 01:30 in Berlin.
+    const now = new Date('2026-05-07T12:00:00Z');
+    const event = makeEvent({ openingStart: '2026-05-07T23:30:00Z' });
+    expect(matchesTimeframe(event, 'day-0', now)).toBe(false);
+    expect(matchesTimeframe(event, 'day-1', now)).toBe(true);
+  });
+
+  it('uses the Berlin date for "today" late in the evening UTC', () => {
+    // 22:30 UTC on 7 May is already 8 May in Berlin.
+    const now = new Date('2026-05-07T22:30:00Z');
+    const event = makeEvent({ openingStart: '2026-05-08T16:00:00Z' });
+    expect(matchesTimeframe(event, 'day-0', now)).toBe(true);
+  });
+
+  it('formats times in Berlin time', () => {
+    expect(formatDateTime('2026-12-12T17:00:00.000Z', 'de')).toContain('18:00');
+  });
+
+  it('shows a single date when an exhibition starts and ends on the same day', () => {
+    expect(formatDateRange('2026-05-10', '2026-05-10')).not.toContain('to');
+  });
+});
+
+describe('ongoing exhibitions', () => {
+  const now = new Date('2026-12-12T10:00:00Z');
+  const exhibition = makeEvent({
+    eventType: 'exhibition',
+    exhibitionStart: '2026-03-27',
+    exhibitionEnd: '2027-01-03',
+  });
+
+  it('counts as upcoming while it is still running', () => {
+    expect(isUpcomingEvent(exhibition, now)).toBe(true);
+  });
+
+  it('is no longer upcoming after its last day', () => {
+    expect(isUpcomingEvent(exhibition, new Date('2027-01-04T10:00:00Z'))).toBe(false);
+  });
+
+  it('matches every day it is open', () => {
+    expect(matchesTimeframe(exhibition, 'day-0', now)).toBe(true);
+    expect(matchesTimeframe(exhibition, 'day-3', now)).toBe(true);
+    expect(matchesTimeframe(exhibition, 'week', now)).toBe(true);
+  });
+
+  it('is placed on today instead of its start date', () => {
+    expect(getDisplayAnchorDate(exhibition, now).toISOString()).toBe('2026-12-11T23:00:00.000Z');
+    const groups = groupEventsByDate([{ ...exhibition, isFavorite: false }], 'en', now);
+    expect(groups[0].key).toBe('2026-12-12');
+  });
+});
+
+describe('dated events inside a longer exhibition', () => {
+  const now = new Date('2026-12-12T10:00:00Z');
+  const pastTalk = makeEvent({
+    eventType: 'talk',
+    openingStart: '2026-12-09T18:00:00.000Z',
+    exhibitionStart: '2026-10-30',
+    exhibitionEnd: '2026-12-19',
+  });
+
+  it('is over when the talk is over, not when the exhibition closes', () => {
+    expect(isUpcomingEvent(pastTalk, now)).toBe(false);
+    expect(isOnViewEvent(pastTalk)).toBe(false);
+  });
+
+  it('lists a single-day exhibition without a time as on view', () => {
+    expect(
+      isOnViewEvent(makeEvent({ eventType: 'exhibition', exhibitionStart: '2026-12-12', exhibitionEnd: '2026-12-12' })),
+    ).toBe(true);
   });
 });

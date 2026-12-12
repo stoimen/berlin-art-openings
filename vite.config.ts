@@ -28,10 +28,9 @@ export default defineConfig({
       manifest: {
         name: 'Berlin Art Openings',
         short_name: 'Art Openings',
-        description:
-          'Mobile-first Berlin exhibition openings calendar with nearby ranking and offline support.',
-        theme_color: '#111827',
-        background_color: '#f8f3ea',
+        description: 'Mobile-first Berlin exhibition openings calendar with nearby ranking and offline support.',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '.',
         scope: '.',
@@ -62,9 +61,27 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
+            // Fonts are not precached (all Unicode subsets would be); cache the ones actually used.
+            urlPattern: ({ url }) => url.pathname.endsWith('.woff2'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'berlin-art-openings-fonts',
+              expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+          {
+            // Map tiles: keep recently viewed areas available offline.
+            urlPattern: ({ url }) => url.hostname.endsWith('basemaps.cartocdn.com'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'berlin-art-openings-tiles',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             urlPattern: ({ url }) =>
-              url.pathname.endsWith('/data/events.json') ||
-              url.pathname.endsWith('/data/venues.json'),
+              url.pathname.endsWith('/data/events.json') || url.pathname.endsWith('/data/venues.json'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'berlin-art-openings-data',

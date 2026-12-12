@@ -1,40 +1,41 @@
 import type { DisplayEvent } from '../types';
 import { useI18n } from '../i18n-context';
-import { groupEventsByDate } from '../utils/date';
+import { groupEventsByDate, getRelativeDayOffset } from '../utils/date';
 import { EventCardBoundary } from './EventCardBoundary';
-import { EventCard } from './EventCard';
+import { EventRow } from './EventRow';
 
 type EventListProps = {
   events: DisplayEvent[];
-  locationEnabled: boolean;
+  openEventId?: string;
   onToggleFavorite: (eventId: string) => void;
 };
 
-export function EventList({ events, locationEnabled, onToggleFavorite }: EventListProps) {
+export function EventList({ events, openEventId, onToggleFavorite }: EventListProps) {
   const { locale, copy } = useI18n();
   const groups = groupEventsByDate(events, locale);
 
   return (
-    <div className="event-groups">
-      {groups.map((group) => (
-        <section key={group.key} className="event-group" aria-labelledby={`group-${group.key}`}>
-          <div className="group-heading">
-            <p className="eyebrow">{copy.eventList.groupEyebrow}</p>
-            <h2 id={`group-${group.key}`}>{group.label}</h2>
-          </div>
-          <div className="event-stack">
+    <div className="groups">
+      {groups.map((group) => {
+        const offset = getRelativeDayOffset(group.key);
+        const relative = offset === 0 ? copy.list.today : offset === 1 ? copy.list.tomorrow : undefined;
+        return (
+          <section key={group.key} className="group" aria-labelledby={`group-${group.key}`}>
+            <h2 id={`group-${group.key}`} className="group-head">
+              <span>
+                {relative ? <em>{relative} · </em> : null}
+                {group.label}
+              </span>
+              <span className="group-count">{copy.list.countLabel(group.events.length)}</span>
+            </h2>
             {group.events.map((event) => (
               <EventCardBoundary key={event.id} eventId={event.id}>
-                <EventCard
-                  event={event}
-                  locationEnabled={locationEnabled}
-                  onToggleFavorite={onToggleFavorite}
-                />
+                <EventRow event={event} initiallyOpen={event.id === openEventId} onToggleFavorite={onToggleFavorite} />
               </EventCardBoundary>
             ))}
-          </div>
-        </section>
-      ))}
+          </section>
+        );
+      })}
     </div>
   );
 }
