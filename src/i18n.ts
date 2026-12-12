@@ -154,6 +154,7 @@ type TranslationSet = {
     missing: (count: number) => string;
     details: string;
     moreAtVenue: (count: number) => string;
+    clusterLabel: (events: number, places: number) => string;
   };
   list: {
     title: string;
@@ -295,6 +296,7 @@ export const translations: Record<Locale, TranslationSet> = {
           : `${count} events have no location yet and are only in the list.`,
       details: 'Details',
       moreAtVenue: (count) => `+${count} more here`,
+      clusterLabel: (events, places) => `${events} events at ${places} places, zoom in`,
     },
     list: {
       title: 'Events',
@@ -438,6 +440,7 @@ export const translations: Record<Locale, TranslationSet> = {
           : `${count} Termine haben noch keinen Ort und stehen nur in der Liste.`,
       details: 'Details',
       moreAtVenue: (count) => `+${count} weitere hier`,
+      clusterLabel: (events, places) => `${events} Termine an ${places} Orten, heranzoomen`,
     },
     list: {
       title: 'Termine',

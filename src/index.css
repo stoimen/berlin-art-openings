@@ -1159,6 +1159,49 @@ button:disabled {
   font-size: 11px;
 }
 
+.map-cluster {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font: 700 13px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
+}
+
+.map-cluster b {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  border-radius: 50%;
+}
+
+.map-cluster-dated {
+  background: rgb(255 61 0 / 0.3);
+}
+
+.map-cluster-dated b {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.map-cluster-onview {
+  background: rgb(17 17 17 / 0.18);
+}
+
+.map-cluster-onview b {
+  background: #ffffff;
+  color: #111111;
+  border: 2px solid #111111;
+}
+
+.leaflet-marker-icon:focus-visible .map-cluster {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .leaflet-container {
   font: 14px/1.4 var(--font-body);
 }

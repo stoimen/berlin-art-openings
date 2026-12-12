@@ -5,10 +5,13 @@ import { useI18n } from '../i18n-context';
 import { translateEventType, type Locale } from '../i18n';
 import type { DisplayEvent } from '../types';
 import { formatShortDate, formatTime } from '../utils/date';
-import { groupEventsByPlace, type MapPlace } from '../utils/map';
+import { clusterPlaces, groupEventsByPlace, type MapPlace, type PlaceCluster } from '../utils/map';
 
 const BERLIN_CENTER: L.LatLngTuple = [52.515, 13.4];
 const POPUP_EVENT_LIMIT = 4;
+const CLUSTER_RADIUS_PX = 40;
+/** From this zoom on every venue gets its own marker. */
+const CLUSTER_UNTIL_ZOOM = 16;
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
@@ -102,6 +105,17 @@ function buildIcon(place: MapPlace) {
   });
 }
 
+function buildClusterIcon(cluster: PlaceCluster) {
+  const size = cluster.eventCount >= 20 ? 46 : cluster.eventCount >= 8 ? 40 : 34;
+  const kind = cluster.datedCount > 0 ? 'dated' : 'onview';
+  return L.divIcon({
+    className: '',
+    html: `<span class="map-cluster map-cluster-${kind}"><b>${cluster.eventCount}</b></span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
 export default function MapView({ dated, onView, userLocation, onSelectEvent }: MapViewProps) {
   const { locale, copy } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -174,32 +188,114 @@ export default function MapView({ dated, onView, userLocation, onSelectEvent }: 
   const { places, missing } = groupEventsByPlace(dated, onView);
   const placesKey = places.map((place) => `${place.key}:${place.events.length}`).join('|');
 
-  // Redraw markers when the visible events (or the language) change.
-  useEffect(() => {
+  const placesRef = useRef<MapPlace[]>(places);
+  placesRef.current = places;
+  const clusterKeyRef = useRef('');
+  const openPlaceKeyRef = useRef<string | undefined>(undefined);
+
+  // Draws one marker per cluster for the current zoom. Skips the redraw when nothing
+  // regrouped, so an open popup survives zooming.
+  const drawRef = useRef<(force?: boolean) => void>(() => undefined);
+  drawRef.current = (force = false) => {
     const map = mapRef.current;
     const layer = markersRef.current;
     if (!map || !layer) {
       return;
     }
 
+    const zoom = map.getZoom();
+    const clusters =
+      zoom >= CLUSTER_UNTIL_ZOOM
+        ? placesRef.current.map((place) => ({
+            places: [place],
+            latitude: place.latitude,
+            longitude: place.longitude,
+            eventCount: place.events.length,
+            datedCount: place.datedCount,
+          }))
+        : clusterPlaces(
+            placesRef.current,
+            (place) => map.project([place.latitude, place.longitude], zoom),
+            CLUSTER_RADIUS_PX,
+          );
+    const key = clusters.map((cluster) => cluster.places.map((place) => place.key).join('+')).join('|');
+    if (!force && key === clusterKeyRef.current) {
+      return;
+    }
+    clusterKeyRef.current = key;
+
+    // Keep the open popup open across regrouping.
+    const reopenKey = openPlaceKeyRef.current;
     layer.clearLayers();
-    // Places with dated events are drawn last so they sit on top.
-    const ordered = [...places].sort((a, b) => Number(a.datedCount > 0) - Number(b.datedCount > 0));
-    ordered.forEach((place) => {
-      const marker = L.marker([place.latitude, place.longitude], {
-        icon: buildIcon(place),
-        title: place.venue,
-        alt: place.venue,
+    openPlaceKeyRef.current = undefined;
+    // Clusters and places with dated events are drawn last so they sit on top.
+    const ordered = [...clusters].sort((a, b) => Number(a.datedCount > 0) - Number(b.datedCount > 0));
+    ordered.forEach((cluster) => {
+      if (cluster.places.length === 1) {
+        const place = cluster.places[0];
+        const marker = L.marker([place.latitude, place.longitude], {
+          icon: buildIcon(place),
+          title: place.venue,
+          alt: place.venue,
+          keyboard: true,
+          riseOnHover: true,
+        });
+        marker.bindPopup(() => buildPopup(place, locale, copy, (eventId) => selectRef.current(eventId)), {
+          maxWidth: 280,
+          minWidth: 220,
+          autoPanPadding: [16, 16],
+        });
+        marker.on('popupopen', () => (openPlaceKeyRef.current = place.key));
+        marker.on('popupclose', () => {
+          if (openPlaceKeyRef.current === place.key) {
+            openPlaceKeyRef.current = undefined;
+          }
+        });
+        layer.addLayer(marker);
+        if (place.key === reopenKey) {
+          marker.openPopup();
+        }
+        return;
+      }
+
+      const label = copy.map.clusterLabel(cluster.eventCount, cluster.places.length);
+      const marker = L.marker([cluster.latitude, cluster.longitude], {
+        icon: buildClusterIcon(cluster),
+        title: label,
+        alt: label,
         keyboard: true,
         riseOnHover: true,
+        zIndexOffset: 500,
       });
-      marker.bindPopup(() => buildPopup(place, locale, copy, (eventId) => selectRef.current(eventId)), {
-        maxWidth: 280,
-        minWidth: 220,
-        autoPanPadding: [16, 16],
+      marker.on('click', () => {
+        const bounds = L.latLngBounds(
+          cluster.places.map((place) => [place.latitude, place.longitude] as L.LatLngTuple),
+        );
+        userMovedRef.current = true;
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: CLUSTER_UNTIL_ZOOM });
       });
       layer.addLayer(marker);
     });
+  };
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return undefined;
+    }
+    const handleZoom = () => drawRef.current();
+    map.on('zoomend', handleZoom);
+    return () => {
+      map.off('zoomend', handleZoom);
+    };
+  }, []);
+
+  // Redraw markers when the visible events (or the language) change.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
 
     if (placesKey !== fittedKeyRef.current) {
       fittedKeyRef.current = placesKey;
@@ -207,9 +303,11 @@ export default function MapView({ dated, onView, userLocation, onSelectEvent }: 
       if (places.length > 0) {
         boundsRef.current = L.latLngBounds(places.map((place) => [place.latitude, place.longitude] as L.LatLngTuple));
         map.invalidateSize();
-        map.fitBounds(boundsRef.current, { padding: [24, 24], maxZoom: 15 });
+        map.fitBounds(boundsRef.current, { padding: [24, 24], maxZoom: 15, animate: false });
       }
     }
+
+    drawRef.current(true);
   }, [placesKey, locale]);
 
   useEffect(() => {

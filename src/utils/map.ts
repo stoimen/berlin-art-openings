@@ -64,3 +64,53 @@ export function groupEventsByPlace(dated: DisplayEvent[], onView: DisplayEvent[]
 
   return { places: [...places.values()], missing };
 }
+
+export type PlaceCluster = {
+  places: MapPlace[];
+  latitude: number;
+  longitude: number;
+  eventCount: number;
+  datedCount: number;
+};
+
+/**
+ * Greedy screen-space clustering: places closer than `radius` pixels (in the
+ * projected coordinates of the current zoom) share one marker. Places with
+ * dated events seed clusters first so they keep their position.
+ */
+export function clusterPlaces(
+  places: MapPlace[],
+  project: (place: MapPlace) => { x: number; y: number },
+  radius: number,
+): PlaceCluster[] {
+  const points = places
+    .map((place) => ({ place, ...project(place) }))
+    .sort((a, b) => b.place.datedCount - a.place.datedCount || b.place.events.length - a.place.events.length);
+  const used = new Set<number>();
+  const clusters: PlaceCluster[] = [];
+
+  points.forEach((seed, index) => {
+    if (used.has(index)) {
+      return;
+    }
+
+    used.add(index);
+    const members = [seed.place];
+    points.forEach((other, otherIndex) => {
+      if (!used.has(otherIndex) && Math.hypot(other.x - seed.x, other.y - seed.y) <= radius) {
+        used.add(otherIndex);
+        members.push(other.place);
+      }
+    });
+
+    clusters.push({
+      places: members,
+      latitude: members.reduce((sum, place) => sum + place.latitude, 0) / members.length,
+      longitude: members.reduce((sum, place) => sum + place.longitude, 0) / members.length,
+      eventCount: members.reduce((sum, place) => sum + place.events.length, 0),
+      datedCount: members.reduce((sum, place) => sum + place.datedCount, 0),
+    });
+  });
+
+  return clusters;
+}
