@@ -70,6 +70,16 @@ export default defineConfig({
             },
           },
           {
+            // Map tiles: keep recently viewed areas available offline.
+            urlPattern: ({ url }) => url.hostname.endsWith('basemaps.cartocdn.com'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'berlin-art-openings-tiles',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             urlPattern: ({ url }) =>
               url.pathname.endsWith('/data/events.json') || url.pathname.endsWith('/data/venues.json'),
             handler: 'NetworkFirst',

@@ -139,6 +139,22 @@ type TranslationSet = {
     reset: string;
     showResults: (count: number) => string;
   };
+  view: {
+    label: string;
+    list: string;
+    map: string;
+  };
+  map: {
+    label: string;
+    loading: string;
+    loadError: string;
+    dated: string;
+    onView: string;
+    you: string;
+    missing: (count: number) => string;
+    details: string;
+    moreAtVenue: (count: number) => string;
+  };
   list: {
     title: string;
     countLabel: (count: number) => string;
@@ -260,6 +276,25 @@ export const translations: Record<Locale, TranslationSet> = {
       useLocation: 'Use my location',
       reset: 'Reset all',
       showResults: (count) => (count === 1 ? 'Show 1 event' : `Show ${count} events`),
+    },
+    view: {
+      label: 'View',
+      list: 'List',
+      map: 'Map',
+    },
+    map: {
+      label: 'Map of events',
+      loading: 'Loading map…',
+      loadError: 'The map could not be loaded. Check your connection and try again.',
+      dated: 'Openings & events',
+      onView: 'On view',
+      you: 'You are here',
+      missing: (count) =>
+        count === 1
+          ? '1 event has no location yet and is only in the list.'
+          : `${count} events have no location yet and are only in the list.`,
+      details: 'Details',
+      moreAtVenue: (count) => `+${count} more here`,
     },
     list: {
       title: 'Events',
@@ -384,6 +419,25 @@ export const translations: Record<Locale, TranslationSet> = {
       useLocation: 'Meinen Standort verwenden',
       reset: 'Alles zurücksetzen',
       showResults: (count) => (count === 1 ? '1 Termin anzeigen' : `${count} Termine anzeigen`),
+    },
+    view: {
+      label: 'Ansicht',
+      list: 'Liste',
+      map: 'Karte',
+    },
+    map: {
+      label: 'Karte der Termine',
+      loading: 'Karte wird geladen…',
+      loadError: 'Die Karte konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.',
+      dated: 'Eröffnungen & Termine',
+      onView: 'Jetzt zu sehen',
+      you: 'Du bist hier',
+      missing: (count) =>
+        count === 1
+          ? '1 Termin hat noch keinen Ort und steht nur in der Liste.'
+          : `${count} Termine haben noch keinen Ort und stehen nur in der Liste.`,
+      details: 'Details',
+      moreAtVenue: (count) => `+${count} weitere hier`,
     },
     list: {
       title: 'Termine',

@@ -1,3 +1,4 @@
+import { BERLIN_AREA } from '../src/utils/berlin-area.ts';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +21,7 @@ const eventsPath = path.join(projectRoot, 'public', 'data', 'events.json');
 const venuesPath = path.join(projectRoot, 'public', 'data', 'venues.json');
 
 const userAgent =
-  process.env.GEOCODER_USER_AGENT ??
-  'BerlinArtOpeningsGeocoder/0.1 (+https://github.com/stoimen/berlin-art-openings)';
+  process.env.GEOCODER_USER_AGENT ?? 'BerlinArtOpeningsGeocoder/0.1 (+https://github.com/stoimen/berlin-art-openings)';
 
 function normalizeKey(address: string) {
   return address.trim().toLowerCase();
@@ -43,10 +43,7 @@ function formatAddress(value: {
   suburb?: string;
 }) {
   const streetName = value.road ?? value.pedestrian ?? value.footway;
-  const street =
-    streetName && value.house_number
-      ? `${streetName} ${value.house_number}`
-      : streetName;
+  const street = streetName && value.house_number ? `${streetName} ${value.house_number}` : streetName;
   const locality = value.city ?? value.town ?? value.village ?? value.suburb;
 
   const address = [street, value.postcode, locality].filter(Boolean).join(', ');
@@ -74,6 +71,9 @@ async function geocodeAddress(address: string) {
   url.searchParams.set('addressdetails', '1');
   url.searchParams.set('limit', '1');
   url.searchParams.set('countrycodes', 'de');
+  // Prefer and restrict to the Berlin area so a vague address never lands elsewhere in Germany.
+  url.searchParams.set('viewbox', `${BERLIN_AREA.west},${BERLIN_AREA.north},${BERLIN_AREA.east},${BERLIN_AREA.south}`);
+  url.searchParams.set('bounded', '1');
   url.searchParams.set('q', address);
 
   if (process.env.NOMINATIM_EMAIL) {

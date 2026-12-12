@@ -165,3 +165,27 @@ describe('exhibition runs stored as opening windows', () => {
     expect(event?.eventType).toBe('opening');
   });
 });
+
+describe('coordinates', () => {
+  const base = {
+    id: 'x',
+    title: 'Show',
+    venue: 'Galerie',
+    eventType: 'opening',
+    source: 'indexberlin',
+    sourceUrl: 'https://example.com',
+    lastUpdated: '2026-12-01T00:00:00Z',
+  };
+
+  it('keeps coordinates in Berlin', () => {
+    const event = normalizeEvent({ ...base, latitude: 52.52, longitude: 13.4 });
+    expect(event?.latitude).toBe(52.52);
+    expect(event?.longitude).toBe(13.4);
+  });
+
+  it('drops coordinates far from Berlin (geocoding mistakes)', () => {
+    const event = normalizeEvent({ ...base, latitude: 51.165691, longitude: 10.451526 });
+    expect(event?.latitude).toBeUndefined();
+    expect(event?.longitude).toBeUndefined();
+  });
+});

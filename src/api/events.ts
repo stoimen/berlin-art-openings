@@ -1,3 +1,4 @@
+import { isInBerlinArea } from '../utils/berlin-area';
 import type { ArtEvent, EventSource } from '../types';
 import { berlinDateKeyToDate, getBerlinDateKey } from '../utils/berlin-time';
 
@@ -199,6 +200,13 @@ function dedupeKey(event: ArtEvent) {
   ].join('::');
 }
 
+function normalizeCoordinates(latitudeValue: unknown, longitudeValue: unknown) {
+  const latitude = normalizeNumber(latitudeValue);
+  const longitude = normalizeNumber(longitudeValue);
+  // Coordinates far outside Berlin are geocoding mistakes; without them the event simply has no distance.
+  return isInBerlinArea(latitude, longitude) ? { latitude, longitude } : {};
+}
+
 export function normalizeEvent(rawEvent: unknown): ArtEvent | undefined {
   if (!rawEvent || typeof rawEvent !== 'object') {
     return undefined;
@@ -226,8 +234,7 @@ export function normalizeEvent(rawEvent: unknown): ArtEvent | undefined {
     lastUpdated,
     artist: normalizeText(record.artist),
     address: normalizeText(record.address),
-    latitude: normalizeNumber(record.latitude),
-    longitude: normalizeNumber(record.longitude),
+    ...normalizeCoordinates(record.latitude, record.longitude),
     openingStart: normalizeIsoDateTime(record.openingStart),
     openingEnd: normalizeIsoDateTime(record.openingEnd),
     exhibitionStart: normalizeIsoDate(record.exhibitionStart),

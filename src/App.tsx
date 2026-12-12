@@ -9,8 +9,10 @@ import { FilterPanel } from './components/FilterPanel';
 import { Header } from './components/Header';
 import { LoadingState } from './components/LoadingState';
 import { OnView } from './components/OnView';
+import { MapPanel } from './components/MapPanel';
+import { ViewToggle, type FeedView } from './components/ViewToggle';
 import { formatDateTime } from './utils/date';
-import { FAVORITES_STORAGE_KEY } from './constants';
+import { FAVORITES_STORAGE_KEY, VIEW_STORAGE_KEY } from './constants';
 import { useEventFilters } from './hooks/useEventFilters';
 import { useGeolocation } from './hooks/useGeolocation';
 import { I18nProvider, useI18n } from './i18n-context';
@@ -59,6 +61,14 @@ function readFavoriteIds() {
   }
 }
 
+function readStoredView(): FeedView {
+  try {
+    return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'map' ? 'map' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
 function AppContent() {
   const { locale, copy } = useI18n();
   const [events, setEvents] = useState<ArtEvent[]>([]);
@@ -69,6 +79,8 @@ function AppContent() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>(readFavoriteIds);
   const [deepLinkedEventId, setDeepLinkedEventId] = useState<string | undefined>(readDeepLinkedEventId);
   const [panelOpen, setPanelOpen] = useState(false);
+  // A shared event link always opens in the list.
+  const [view, setView] = useState<FeedView>(() => (readDeepLinkedEventId() ? 'list' : readStoredView()));
   const scrolledDeepLinkRef = useRef<string | undefined>(undefined);
 
   const { status, latitude, longitude, requestLocation } = useGeolocation();
@@ -125,6 +137,14 @@ function AppContent() {
   }, [favoriteIds]);
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, view);
+    } catch {
+      // Ignore unavailable storage.
+    }
+  }, [view]);
+
+  useEffect(() => {
     function handleHashChange() {
       scrolledDeepLinkRef.current = undefined;
       setDeepLinkedEventId(readDeepLinkedEventId());
@@ -173,6 +193,28 @@ function AppContent() {
   }, [deepLinkedEventId, displayedEvents, onViewEvents]);
 
   const closePanel = useCallback(() => setPanelOpen(false), []);
+
+  function handleViewChange(next: FeedView) {
+    setView(next);
+    if (next === 'map') {
+      // Bring the whole map into view on small screens.
+      window.requestAnimationFrame(() => {
+        const toggle = document.querySelector('.view-toggle');
+        if (toggle && toggle.getBoundingClientRect().top > window.innerHeight * 0.3) {
+          toggle.scrollIntoView({ block: 'start' });
+        }
+      });
+    }
+  }
+
+  function handleSelectFromMap(eventId: string) {
+    setView('list');
+    scrolledDeepLinkRef.current = undefined;
+    setDeepLinkedEventId(eventId);
+    const url = new URL(window.location.href);
+    url.hash = eventId;
+    window.history.replaceState(window.history.state, '', url.toString());
+  }
 
   function handleRefresh() {
     scrolledDeepLinkRef.current = undefined;
@@ -236,6 +278,7 @@ function AppContent() {
             onChange={setFilters}
             onOpenPanel={() => setPanelOpen(true)}
           />
+          <ViewToggle value={view} onChange={handleViewChange} />
 
           {loading && events.length === 0 ? <LoadingState /> : null}
 
@@ -252,7 +295,16 @@ function AppContent() {
             />
           ) : null}
 
-          {showList && displayedEvents.length > 0 ? (
+          {showList && view === 'map' && !nothingToShow ? (
+            <MapPanel
+              dated={displayedEvents}
+              onView={onViewEvents}
+              userLocation={latitude !== undefined && longitude !== undefined ? { latitude, longitude } : undefined}
+              onSelectEvent={handleSelectFromMap}
+            />
+          ) : null}
+
+          {showList && view === 'list' && displayedEvents.length > 0 ? (
             <EventList
               events={displayedEvents}
               openEventId={deepLinkedEventId}

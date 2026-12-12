@@ -9,6 +9,7 @@ Berlin Art Openings is a mobile-first React + TypeScript + Vite PWA for browsing
 - Filters for the next 5 days, `This week`, `Openings only`, `Source`, free text, and max distance
 - Favorites stored in `localStorage`
 - One-click `.ics` calendar download per event
+- Map view (Leaflet + CARTO/OpenStreetMap tiles) with one marker per venue
 - Google Maps links for venues
 - Installable PWA with cached shell assets, cached `events.json`, and an offline fallback page
 - GitHub Pages deployment workflow
