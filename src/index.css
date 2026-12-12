@@ -1202,6 +1202,21 @@ button:disabled {
   outline-offset: 2px;
 }
 
+.map-canvas .leaflet-tile-pane {
+  /* Quiet, near-greyscale base map so the event markers carry the colour. */
+  filter: grayscale(0.9) contrast(0.92) brightness(1.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  .map-canvas .leaflet-tile-pane {
+    filter: grayscale(1) invert(1) brightness(0.88) contrast(0.9);
+  }
+
+  .map-canvas {
+    background: #1a1a1c;
+  }
+}
+
 .leaflet-container {
   font: 14px/1.4 var(--font-body);
 }

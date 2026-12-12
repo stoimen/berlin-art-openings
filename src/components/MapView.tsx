@@ -12,12 +12,10 @@ const POPUP_EVENT_LIMIT = 4;
 const CLUSTER_RADIUS_PX = 40;
 /** From this zoom on every venue gets its own marker. */
 const CLUSTER_UNTIL_ZOOM = 16;
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
-
-function tileUrl(dark: boolean) {
-  return `https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`;
-}
+// Standard OpenStreetMap tiles: no API key. The muted look (and dark mode) comes from a
+// CSS filter on the tile pane, see `.map-canvas .leaflet-tile-pane` in index.css.
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 type MapViewProps = {
   dated: DisplayEvent[];
@@ -144,15 +142,12 @@ export default function MapView({ dated, onView, userLocation, onSelectEvent }: 
     });
     map.attributionControl.setPrefix(false);
 
-    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const tiles = L.tileLayer(tileUrl(darkQuery.matches), {
+    L.tileLayer(TILE_URL, {
       attribution: TILE_ATTRIBUTION,
-      subdomains: 'abcd',
       maxZoom: 19,
-      detectRetina: false,
+      // OSM's tile usage policy asks for a referrer; never strip it.
+      referrerPolicy: 'strict-origin-when-cross-origin',
     }).addTo(map);
-    const handleScheme = (event: MediaQueryListEvent) => tiles.setUrl(tileUrl(event.matches));
-    darkQuery.addEventListener('change', handleScheme);
 
     markersRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -176,7 +171,6 @@ export default function MapView({ dated, onView, userLocation, onSelectEvent }: 
 
     return () => {
       observer.disconnect();
-      darkQuery.removeEventListener('change', handleScheme);
       map.remove();
       mapRef.current = null;
       markersRef.current = null;
