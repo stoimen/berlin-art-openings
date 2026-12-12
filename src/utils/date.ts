@@ -1,9 +1,14 @@
 import { getIntlLocale, translations, type Locale } from '../i18n';
 import type { ArtEvent, DisplayEvent, TimeframeFilter } from '../types';
+import {
+  BERLIN_TIME_ZONE,
+  berlinDateKeyToDate,
+  getBerlinDateKey,
+  getBerlinDayStart,
+  getBerlinWeekday,
+} from './berlin-time';
 
 const upcomingDayFilters = ['day-0', 'day-1', 'day-2', 'day-3', 'day-4'] as const;
-
-const BERLIN_TIMEZONE = 'Europe/Berlin';
 
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -24,6 +29,7 @@ function createDateTimeFormatter(locale: Locale) {
       day: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
+      timeZone: BERLIN_TIME_ZONE,
     }),
   );
 }
@@ -34,6 +40,7 @@ function createDateFormatter(locale: Locale) {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
+      timeZone: BERLIN_TIME_ZONE,
     }),
   );
 }
@@ -43,6 +50,7 @@ function createCompactDateFormatter(locale: Locale) {
     new Intl.DateTimeFormat(getIntlLocale(locale), {
       month: 'short',
       day: 'numeric',
+      timeZone: BERLIN_TIME_ZONE,
     }),
   );
 }
@@ -52,30 +60,19 @@ function createTimeFormatter(locale: Locale) {
     new Intl.DateTimeFormat(getIntlLocale(locale), {
       hour: 'numeric',
       minute: '2-digit',
+      timeZone: BERLIN_TIME_ZONE,
     }),
   );
 }
 
-// Always use Berlin timezone so events group by the correct local date
-// regardless of where the user's browser is running.
-const berlinDateKeyFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: BERLIN_TIMEZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-function formatLocalDateKey(date: Date) {
-  return berlinDateKeyFormatter.format(date);
-}
-
+// All dates are shown and bucketed in Berlin time, wherever the browser is.
 export function parseDateValue(value?: string, endOfDay = false) {
   if (!value) {
     return undefined;
   }
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return new Date(`${value}T${endOfDay ? '23:59:59' : '00:00:00'}`);
+    return berlinDateKeyToDate(value, endOfDay);
   }
 
   const parsed = new Date(value);
@@ -120,7 +117,7 @@ export function formatDateRange(start?: string, end?: string, locale: Locale = '
     return translations[locale].dates.datesTba;
   }
 
-  if (startDate && endDate) {
+  if (startDate && endDate && getBerlinDateKey(startDate) !== getBerlinDateKey(endDate)) {
     return `${compactDateFormatter.format(startDate)} ${translations[locale].dates.rangeSeparator} ${compactDateFormatter.format(endDate)}`;
   }
 
@@ -143,7 +140,12 @@ export function formatOpeningWindow(event: ArtEvent, locale: Locale = 'en') {
     return formatDateTime(event.openingStart, locale);
   }
 
-  return `${createDateTimeFormatter(locale).format(openingStart)} ${translations[locale].dates.rangeSeparator} ${createTimeFormatter(locale).format(openingEnd)}`;
+  const endFormatter =
+    getBerlinDateKey(openingStart) === getBerlinDateKey(openingEnd)
+      ? createTimeFormatter(locale)
+      : createDateTimeFormatter(locale);
+
+  return `${createDateTimeFormatter(locale).format(openingStart)} ${translations[locale].dates.rangeSeparator} ${endFormatter.format(openingEnd)}`;
 }
 
 export function formatGroupingLabel(dateKey: string, locale: Locale = 'en') {
@@ -155,33 +157,50 @@ export function formatGroupingLabel(dateKey: string, locale: Locale = 'en') {
   return date ? createDateFormatter(locale).format(date) : translations[locale].dates.dateTba;
 }
 
-export function getGroupingKey(event: ArtEvent) {
+/**
+ * Date used to place an event in the list. Ongoing exhibitions that started in
+ * the past are placed on today instead of their (long gone) start date.
+ */
+export function getDisplayAnchorDate(event: ArtEvent, now = new Date()) {
   const anchorDate = getEventAnchorDate(event);
-  return formatLocalDateKey(anchorDate);
+  const startToday = getBerlinDayStart(now);
+
+  if (anchorDate < startToday) {
+    const endDate = getEventEndDate(event);
+    if (endDate && endDate >= startToday) {
+      return startToday;
+    }
+  }
+
+  return anchorDate;
+}
+
+export function getGroupingKey(event: ArtEvent, now = new Date()) {
+  return getBerlinDateKey(getDisplayAnchorDate(event, now));
 }
 
 export function isUpcomingEvent(event: ArtEvent, now = new Date()) {
-  const anchorDate = getEventAnchorDate(event);
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  return anchorDate.getTime() >= today.getTime();
+  const lastDate = getEventEndDate(event) ?? getEventAnchorDate(event);
+  return lastDate.getTime() >= getBerlinDayStart(now).getTime();
 }
 
 function createDayBoundary(baseDate: Date, dayOffset: number) {
-  const boundary = new Date(baseDate);
-  boundary.setHours(0, 0, 0, 0);
-  boundary.setDate(boundary.getDate() + dayOffset);
-  return boundary;
+  return getBerlinDayStart(baseDate, dayOffset);
+}
+
+function overlaps(event: ArtEvent, rangeStart: Date, rangeEnd: Date) {
+  const start = getEventAnchorDate(event);
+  const end = getEventEndDate(event) ?? start;
+  return start < rangeEnd && end >= rangeStart;
 }
 
 export function getTimeframeOptions(locale: Locale = 'en', now = new Date()): Array<{ value: TimeframeFilter; label: string }> {
   return [
     { value: 'all', label: translations[locale].timeframe.all },
     ...upcomingDayFilters.map((value, dayOffset) => {
-      const date = createDayBoundary(now, dayOffset);
       return {
         value,
-        label: translations[locale].timeframe.weekdayLabels[date.getDay()],
+        label: translations[locale].timeframe.weekdayLabels[getBerlinWeekday(now, dayOffset)],
       };
     }),
     { value: 'week', label: translations[locale].timeframe.week },
@@ -193,7 +212,6 @@ export function matchesTimeframe(event: ArtEvent, timeframe: TimeframeFilter, no
     return true;
   }
 
-  const anchorDate = getEventAnchorDate(event);
   const startToday = createDayBoundary(now, 0);
   const endOfWeek = createDayBoundary(now, 7);
 
@@ -205,22 +223,22 @@ export function matchesTimeframe(event: ArtEvent, timeframe: TimeframeFilter, no
 
     const startDay = createDayBoundary(now, dayOffset);
     const endDay = createDayBoundary(now, dayOffset + 1);
-    return anchorDate >= startDay && anchorDate < endDay;
+    return overlaps(event, startDay, endDay);
   }
 
   switch (timeframe) {
     case 'week':
-      return anchorDate >= startToday && anchorDate < endOfWeek;
+      return overlaps(event, startToday, endOfWeek);
     default:
       return true;
   }
 }
 
-export function groupEventsByDate(events: DisplayEvent[], locale: Locale = 'en') {
+export function groupEventsByDate(events: DisplayEvent[], locale: Locale = 'en', now = new Date()) {
   const groups = new Map<string, DisplayEvent[]>();
 
   for (const event of events) {
-    const key = getGroupingKey(event);
+    const key = getGroupingKey(event, now);
     const bucket = groups.get(key);
     if (bucket) {
       bucket.push(event);

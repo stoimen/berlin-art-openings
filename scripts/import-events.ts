@@ -1,9 +1,15 @@
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { load } from 'cheerio';
 import type { ArtEvent, EventSource } from '../src/types';
+import {
+  berlinDateKeyToDate,
+  berlinWallTimeToDate,
+  getBerlinDateKey,
+  getBerlinDayStart,
+} from '../src/utils/berlin-time.ts';
 
 type SourceImporter = {
   source: EventSource;
@@ -14,6 +20,7 @@ type SourceImporter = {
 const directoryName = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(directoryName, '..');
 const eventsPath = path.join(projectRoot, 'public', 'data', 'events.json');
+const metaPath = path.join(projectRoot, 'public', 'data', 'meta.json');
 
 const userAgent =
   process.env.IMPORT_USER_AGENT ??
@@ -30,10 +37,30 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, '');
 }
 
-function normalizeDateTime(value?: string) {
+const naiveDateTimePattern = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/;
+
+/** Parses a date-time; values without a UTC offset are Berlin wall-clock time. */
+export function normalizeDateTime(value?: string) {
   const text = normalizeText(value);
   if (!text) {
     return undefined;
+  }
+
+  const naive = text.match(naiveDateTimePattern);
+  if (naive) {
+    const [, year, month, day, hours, minutes, seconds = '0'] = naive;
+    return berlinWallTimeToDate(
+      Number(year),
+      Number(month),
+      Number(day),
+      Number(hours),
+      Number(minutes),
+      Number(seconds),
+    ).toISOString();
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return berlinDateKeyToDate(text)?.toISOString();
   }
 
   const parsed = new Date(text);
@@ -51,7 +78,7 @@ function normalizeDate(value?: string) {
   }
 
   const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString().slice(0, 10);
+  return Number.isNaN(parsed.getTime()) ? undefined : getBerlinDateKey(parsed);
 }
 
 function parseCalendarDate(value?: string) {
@@ -141,10 +168,18 @@ function parseClockValue(rawValue: string, meridiem: string) {
   return { hours, minutes };
 }
 
-function buildLocalDateTime(baseDate: Date, hours: number, minutes: number) {
-  const date = new Date(baseDate);
-  date.setHours(hours, minutes, 0, 0);
-  return date.toISOString();
+/**
+ * `baseDate` carries a calendar date in its local fields (built with `new Date(y, m, d)`);
+ * hours and minutes are Berlin wall-clock time, whatever the machine's time zone.
+ */
+export function buildLocalDateTime(baseDate: Date, hours: number, minutes: number) {
+  return berlinWallTimeToDate(
+    baseDate.getFullYear(),
+    baseDate.getMonth() + 1,
+    baseDate.getDate(),
+    hours,
+    minutes,
+  ).toISOString();
 }
 
 function buildIndexBerlinDateTime(baseDate: Date, rawValue: string, meridiem: string) {
@@ -187,30 +222,76 @@ function parseIndexBerlinTimeWindow(baseDate: Date, rawValue?: string) {
   return {};
 }
 
-function inferEventType(...values: Array<string | undefined>) {
-  const haystack = values.filter(Boolean).join(' ').toLowerCase();
+type EventType = ArtEvent['eventType'];
 
-  if (haystack.includes('opening') || haystack.includes('vernissage')) {
-    return 'opening' as const;
+// Checked in this order: an "Ausstellungseröffnung" is an opening, a "Filmvorführung" a screening.
+// English terms match whole words ("show" must not match "showcase"); German stems match inside
+// compounds ("Künstler*innengespräch", "Podiumsdiskussion").
+const eventTypeVocabulary: Array<{ type: EventType; words: string[]; stems: string[] }> = [
+  {
+    type: 'opening',
+    words: ['opening', 'openings', 'vernissage', 'preview'],
+    stems: ['eröffnung', 'eroeffnung', 'vernissage'],
+  },
+  {
+    type: 'screening',
+    words: ['screening', 'screenings', 'film', 'films', 'movie', 'cinema'],
+    stems: ['filmvorführung', 'vorführung', 'filmabend', 'kino'],
+  },
+  {
+    type: 'performance',
+    words: ['performance', 'performances', 'concert', 'dance', 'live'],
+    stems: ['performance', 'konzert', 'aufführung', 'tanz'],
+  },
+  {
+    type: 'talk',
+    words: [
+      'talk',
+      'talks',
+      'lecture',
+      'conversation',
+      'panel',
+      'discussion',
+      'symposium',
+      'reading',
+      'book launch',
+      'q&a',
+    ],
+    stems: ['gespräch', 'vortrag', 'lesung', 'diskussion', 'symposium'],
+  },
+  {
+    type: 'exhibition',
+    words: ['exhibition', 'show', 'group show', 'solo show'],
+    stems: ['ausstellung'],
+  },
+];
+
+function matchesVocabulary(text: string, entry: (typeof eventTypeVocabulary)[number]) {
+  const lower = text.toLocaleLowerCase('de-DE');
+  if (entry.stems.some((stem) => lower.includes(stem))) {
+    return true;
   }
 
-  if (haystack.includes('talk') || haystack.includes('lecture')) {
-    return 'talk' as const;
+  return entry.words.some((word) => new RegExp(`(^|[^\\p{L}])${escapeRegExp(word)}($|[^\\p{L}])`, 'u').test(lower));
+}
+
+/**
+ * Infers the event type. Values are checked one at a time, in the order given, so a
+ * source's own label (e.g. INDEX "Opening") wins over words in the title.
+ */
+export function inferEventType(...values: Array<string | undefined>): EventType {
+  for (const value of values) {
+    if (!value) {
+      continue;
+    }
+
+    const match = eventTypeVocabulary.find((entry) => matchesVocabulary(value, entry));
+    if (match) {
+      return match.type;
+    }
   }
 
-  if (haystack.includes('performance')) {
-    return 'performance' as const;
-  }
-
-  if (haystack.includes('screening') || haystack.includes('film')) {
-    return 'screening' as const;
-  }
-
-  if (haystack.includes('exhibition') || haystack.includes('show')) {
-    return 'exhibition' as const;
-  }
-
-  return 'other' as const;
+  return 'other';
 }
 
 function buildId(source: EventSource, title: string, venue: string, date?: string) {
@@ -272,6 +353,38 @@ async function fetchHtml(url: string) {
   return response.text();
 }
 
+/**
+ * A JSON-LD Event either is a single occasion (opening, talk) or describes a whole
+ * exhibition run. Runs spanning more than one Berlin day go to exhibitionStart/End;
+ * only single-day, timed events get an opening window.
+ */
+export function mapJsonLdSchedule(startValue?: string, endValue?: string) {
+  const start = normalizeDateTime(startValue);
+  const end = normalizeDateTime(endValue);
+  const startKey = start ? getBerlinDateKey(new Date(start)) : undefined;
+  const endKey = end ? getBerlinDateKey(new Date(end)) : undefined;
+  const isDateOnly = (value?: string) => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value.trim()));
+  const isRun = Boolean(startKey && endKey && startKey !== endKey);
+
+  if (isRun || isDateOnly(startValue)) {
+    return {
+      isRun,
+      openingStart: undefined,
+      openingEnd: undefined,
+      exhibitionStart: startKey,
+      exhibitionEnd: endKey ?? startKey,
+    };
+  }
+
+  return {
+    isRun: false,
+    openingStart: start,
+    openingEnd: end,
+    exhibitionStart: startKey,
+    exhibitionEnd: endKey ?? startKey,
+  };
+}
+
 function extractJsonLdEvents(html: string, source: EventSource, sourceUrl: string) {
   const $ = load(html);
   const rawBlocks = $('script[type="application/ld+json"]')
@@ -316,20 +429,20 @@ function extractJsonLdEvents(html: string, source: EventSource, sourceUrl: strin
           .join(', '),
       );
 
-      const openingStart = normalizeDateTime(String(record.startDate ?? ''));
-      const openingEnd = normalizeDateTime(String(record.endDate ?? ''));
       const description = normalizeText(String(record.description ?? ''));
+      const schedule = mapJsonLdSchedule(
+        normalizeText(String(record.startDate ?? '')),
+        normalizeText(String(record.endDate ?? '')),
+      );
+      const inferredType = inferEventType(title, description);
 
       events.push({
-        id: buildId(source, title, venue, openingStart),
+        id: buildId(source, title, venue, schedule.openingStart ?? schedule.exhibitionStart),
         title,
         venue,
         address,
-        openingStart,
-        openingEnd,
-        exhibitionStart: openingStart?.slice(0, 10),
-        exhibitionEnd: openingEnd?.slice(0, 10),
-        eventType: inferEventType(title, description),
+        ...schedule,
+        eventType: schedule.isRun && inferredType === 'other' ? 'exhibition' : inferredType,
         source,
         sourceUrl:
           normalizeText(String(record.url ?? '')) ??
@@ -391,7 +504,7 @@ function extractGenericCards(html: string, source: EventSource, listUrl: string)
         venue,
         address,
         openingStart,
-        exhibitionStart: openingStart?.slice(0, 10) ?? normalizeDate(timeValue),
+        exhibitionStart: openingStart ? getBerlinDateKey(new Date(openingStart)) : normalizeDate(timeValue),
         eventType: inferEventType(title, description),
         source,
         sourceUrl: new URL(link, listUrl).toString(),
@@ -573,9 +686,8 @@ function dedupeEvents(events: ArtEvent[]) {
   const unique = new Map<string, ArtEvent>();
 
   for (const event of events) {
-    const key = [slugify(event.title), slugify(event.venue), event.openingStart?.slice(0, 10) ?? event.exhibitionStart].join(
-      '::',
-    );
+    const day = event.openingStart ? getBerlinDateKey(new Date(event.openingStart)) : event.exhibitionStart;
+    const key = [slugify(event.title), slugify(event.venue), day].join('::');
 
     if (!unique.has(key)) {
       unique.set(key, event);
@@ -587,6 +699,49 @@ function dedupeEvents(events: ArtEvent[]) {
     const rightDate = right.openingStart ?? right.exhibitionStart ?? right.lastUpdated;
     return leftDate.localeCompare(rightDate) || left.title.localeCompare(right.title);
   });
+}
+
+/** Last moment an event is still relevant: end of its opening, or the last exhibition day. */
+function getEventLastMoment(event: ArtEvent) {
+  const candidates = [
+    event.openingEnd,
+    event.exhibitionEnd ? berlinDateKeyToDate(event.exhibitionEnd, true)?.toISOString() : undefined,
+    event.openingStart,
+    event.exhibitionStart ? berlinDateKeyToDate(event.exhibitionStart, true)?.toISOString() : undefined,
+  ].filter((value): value is string => Boolean(value));
+
+  return candidates.length > 0 ? Math.max(...candidates.map((value) => new Date(value).getTime())) : undefined;
+}
+
+/** Drops events that ended before today (Berlin). Undated events are kept. */
+export function removePastEvents(events: ArtEvent[], now = new Date()) {
+  const startToday = getBerlinDayStart(now).getTime();
+  return events.filter((event) => {
+    const lastMoment = getEventLastMoment(event);
+    return lastMoment === undefined || lastMoment >= startToday;
+  });
+}
+
+type SourceHealth = {
+  status: 'ok' | 'empty' | 'failed';
+  count: number;
+  error?: string;
+  consecutiveProblems: number;
+  lastSuccess?: string;
+};
+
+type ImportMeta = {
+  generatedAt: string;
+  totalEvents: number;
+  sources: Partial<Record<EventSource, SourceHealth>>;
+};
+
+async function readExistingMeta(): Promise<ImportMeta | undefined> {
+  try {
+    return JSON.parse(await fs.readFile(metaPath, 'utf8')) as ImportMeta;
+  } catch {
+    return undefined;
+  }
 }
 
 async function readExistingEvents() {
@@ -641,16 +796,35 @@ const importers: SourceImporter[] = [
 ];
 
 async function main() {
+  const now = new Date();
   const existingEvents = await readExistingEvents();
+  const previousMeta = await readExistingMeta();
   const manualEvents = existingEvents.filter((event) => event.source === 'manual');
   const importedEvents: ArtEvent[] = [];
+  const health: ImportMeta['sources'] = {};
 
   for (const importer of importers) {
+    const previous = previousMeta?.sources[importer.source];
+
     try {
-      const events = await importer.run();
+      const events = sanitizeImportedEvents(await importer.run());
       importedEvents.push(...events);
+      const ok = events.length > 0;
+      health[importer.source] = {
+        status: ok ? 'ok' : 'empty',
+        count: events.length,
+        consecutiveProblems: ok ? 0 : (previous?.consecutiveProblems ?? 0) + 1,
+        lastSuccess: ok ? now.toISOString() : previous?.lastSuccess,
+      };
       console.log(`[${importer.source}] imported ${events.length} events`);
     } catch (error) {
+      health[importer.source] = {
+        status: 'failed',
+        count: 0,
+        error: error instanceof Error ? error.message : String(error),
+        consecutiveProblems: (previous?.consecutiveProblems ?? 0) + 1,
+        lastSuccess: previous?.lastSuccess,
+      };
       console.error(`[${importer.source}] import failed`, error);
     }
   }
@@ -660,10 +834,21 @@ async function main() {
     process.exit(1);
   }
 
-  const sanitizedImportedEvents = sanitizeImportedEvents(importedEvents);
-  const output = dedupeEvents([...manualEvents, ...sanitizedImportedEvents]);
+  const output = removePastEvents(dedupeEvents([...manualEvents, ...importedEvents]), now);
   await fs.writeFile(eventsPath, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
   console.log(`Wrote ${output.length} events to ${path.relative(projectRoot, eventsPath)}`);
+
+  const meta: ImportMeta = { generatedAt: now.toISOString(), totalEvents: output.length, sources: health };
+  await fs.writeFile(metaPath, `${JSON.stringify(meta, null, 2)}\n`, 'utf8');
+
+  const problems = Object.entries(health).filter(([, entry]) => entry && entry.status !== 'ok');
+  if (problems.length > 0) {
+    console.warn(`Sources without events: ${problems.map(([source]) => source).join(', ')}`);
+  }
 }
 
-void main();
+export { extractArtrabbitBerlinEvents, extractIndexBerlinEvents, extractJsonLdEvents };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void main();
+}

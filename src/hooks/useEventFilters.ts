@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import type { ArtEvent, DisplayEvent, FilterState, LocationPermissionStatus } from '../types';
 import { sourceReliability } from '../api/events';
 import { haversineDistanceKm } from '../utils/distance';
-import { getEventAnchorDate, isUpcomingEvent, matchesTimeframe } from '../utils/date';
+import { getDisplayAnchorDate, isUpcomingEvent, matchesTimeframe } from '../utils/date';
 
 type LocationSnapshot = {
   status: LocationPermissionStatus;
@@ -25,7 +25,7 @@ function hasCoordinates(event: ArtEvent): event is ArtEvent & { latitude: number
 
 function compareByDate(left: DisplayEvent, right: DisplayEvent) {
   return (
-    getEventAnchorDate(left).getTime() - getEventAnchorDate(right).getTime() ||
+    getDisplayAnchorDate(left).getTime() - getDisplayAnchorDate(right).getTime() ||
     sourceReliability[left.source] - sourceReliability[right.source] ||
     left.title.localeCompare(right.title)
   );
@@ -36,7 +36,7 @@ function compareByNearbyScore(left: DisplayEvent, right: DisplayEvent) {
   const rightDistance = right.distanceKm ?? Number.POSITIVE_INFINITY;
 
   return (
-    getEventAnchorDate(left).getTime() - getEventAnchorDate(right).getTime() ||
+    getDisplayAnchorDate(left).getTime() - getDisplayAnchorDate(right).getTime() ||
     leftDistance - rightDistance ||
     sourceReliability[left.source] - sourceReliability[right.source] ||
     left.title.localeCompare(right.title)

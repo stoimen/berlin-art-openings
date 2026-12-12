@@ -1,6 +1,7 @@
 import type { ArtEvent } from '../types';
 import { ICS_DEFAULT_DURATION_MS } from '../constants';
 import { parseDateValue } from './date';
+import { addDaysToDateKey } from './berlin-time';
 
 function escapeIcsText(value: string) {
   return value
@@ -17,8 +18,8 @@ function formatUtcDate(value: Date) {
     .replace(/\.\d{3}Z$/, 'Z');
 }
 
-function buildDateOnly(value: Date) {
-  return value.toISOString().slice(0, 10).replace(/-/g, '');
+function buildDateOnly(dateKey: string) {
+  return dateKey.replace(/-/g, '');
 }
 
 function getIcsWindow(event: ArtEvent) {
@@ -27,21 +28,19 @@ function getIcsWindow(event: ArtEvent) {
 
   if (timedStart) {
     return {
-      allDay: false,
+      allDay: false as const,
       start: timedStart,
       end: timedEnd ?? new Date(timedStart.getTime() + ICS_DEFAULT_DURATION_MS),
     };
   }
 
-  const dayStart = parseDateValue(event.exhibitionStart);
-  if (dayStart) {
-    const dayEnd = parseDateValue(event.exhibitionEnd) ?? dayStart;
-    const nextDay = new Date(dayEnd);
-    nextDay.setDate(nextDay.getDate() + 1);
+  const dayStart = event.exhibitionStart;
+  if (dayStart && parseDateValue(dayStart)) {
+    const dayEnd = event.exhibitionEnd && parseDateValue(event.exhibitionEnd) ? event.exhibitionEnd : dayStart;
     return {
-      allDay: true,
-      start: dayStart,
-      end: nextDay,
+      allDay: true as const,
+      startKey: dayStart,
+      endKey: addDaysToDateKey(dayEnd, 1) ?? dayEnd,
     };
   }
 
@@ -59,8 +58,8 @@ export function createEventIcs(event: ArtEvent) {
 
   const dateLines = window.allDay
     ? [
-        `DTSTART;VALUE=DATE:${buildDateOnly(window.start)}`,
-        `DTEND;VALUE=DATE:${buildDateOnly(window.end)}`,
+        `DTSTART;VALUE=DATE:${buildDateOnly(window.startKey)}`,
+        `DTEND;VALUE=DATE:${buildDateOnly(window.endKey)}`,
       ]
     : [`DTSTART:${formatUtcDate(window.start)}`, `DTEND:${formatUtcDate(window.end)}`];
 

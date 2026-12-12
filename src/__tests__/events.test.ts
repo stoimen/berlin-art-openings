@@ -131,3 +131,32 @@ describe('normalizeAndDeduplicateEvents', () => {
     expect(result[0].openingStart?.startsWith('2026-05')).toBe(true);
   });
 });
+
+describe('exhibition runs stored as opening windows', () => {
+  it('moves a multi-month "opening" into the exhibition dates', () => {
+    const event = normalizeEvent(
+      validRaw({
+        source: 'berlin_de',
+        eventType: 'exhibition',
+        openingStart: '2026-03-26T23:00:00.000Z',
+        openingEnd: '2027-01-03T22:59:59.000Z',
+        exhibitionStart: '2026-03-26',
+        exhibitionEnd: '2027-01-03',
+      }),
+    );
+
+    expect(event?.openingStart).toBeUndefined();
+    expect(event?.openingEnd).toBeUndefined();
+    expect(event?.exhibitionStart).toBe('2026-03-27');
+    expect(event?.exhibitionEnd).toBe('2027-01-03');
+    expect(event?.eventType).toBe('exhibition');
+  });
+
+  it('keeps a normal evening opening as is', () => {
+    const event = normalizeEvent(
+      validRaw({ openingStart: '2026-12-12T17:00:00.000Z', openingEnd: '2026-12-12T20:00:00.000Z' }),
+    );
+    expect(event?.openingStart).toBe('2026-12-12T17:00:00.000Z');
+    expect(event?.eventType).toBe('opening');
+  });
+});

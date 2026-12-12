@@ -17,7 +17,7 @@ npm run test:coverage # coverage report
 npm run analyze       # bundle visualizer (opens dist/bundle-stats.html)
 
 # Data scripts (Node with --experimental-strip-types)
-npm run import:events   # scrape sources → public/data/events.json
+npm run import:events   # scrape sources → public/data/events.json + meta.json (per-source health)
 NOMINATIM_EMAIL=you@example.com npm run geocode:venues  # geocode → public/data/venues.json
 ```
 
@@ -46,7 +46,8 @@ This is a **static React 19 + Vite PWA** deployed to GitHub Pages. There is no b
 - **`src/i18n.ts`** — full `TranslationSet` for `'en'` and `'de'`, plus `detectPreferredLocale()` (localStorage → `navigator.language`). All UI strings live here.
 - **`src/i18n-context.tsx`** — `I18nProvider` / `useI18n()` wrapping the translation set.
 - **`src/seo.ts`** — `syncStaticMetaTags()` patches `<head>` OG/canonical tags at runtime; `syncEventStructuredData()` injects/updates a `<script type="application/ld+json">` with schema.org `Event` list (capped at 24 items).
-- **`src/utils/date.ts`** — `parseDateValue`, `getEventAnchorDate`, `matchesTimeframe`, `groupEventsByDate`, `Intl`-based formatters (new formatter instance per call — stateless).
+- **`src/utils/berlin-time.ts`** — dependency-free Europe/Berlin helpers (wall-clock → instant, Berlin date keys, day boundaries). Used by both the frontend and `scripts/` (imported there with a `.ts` extension). All times are stored as UTC ISO strings and always displayed and bucketed in Berlin time.
+- **`src/utils/date.ts`** — `parseDateValue`, `getEventAnchorDate`, `matchesTimeframe`, `groupEventsByDate`, cached `Intl` formatters pinned to Europe/Berlin. Multi-day exhibitions count as upcoming until their last day and are placed on today (`getDisplayAnchorDate`).
 - **`src/utils/distance.ts`** — Haversine formula + `formatDistanceForLocale`.
 - **`src/utils/ics.ts`** — builds and triggers download of a `.ics` file for a single event.
 - **`scripts/`** — Node.js import/geocoding scripts; run only locally or in CI on schedule. Use `--experimental-strip-types` so no separate TS compilation step is needed.
@@ -57,7 +58,7 @@ This is a **static React 19 + Vite PWA** deployed to GitHub Pages. There is no b
 
 ### GitHub Actions
 
-`.github/workflows/deploy.yml` runs on `push` to `main`, weekly schedule (Monday 05:00 UTC), and `workflow_dispatch`. On scheduled/manual runs it executes `import:events` + `geocode:venues`, commits any changed data files back to `main`, then builds and deploys. On direct `push` it skips the data refresh step.
+`.github/workflows/deploy.yml` runs on `push` to `main`, a daily schedule (04:17 UTC), and `workflow_dispatch`. On scheduled/manual runs it executes `import:events` + `geocode:venues`, commits any changed data files back to `main`, writes a per-source table to the run summary (opening a GitHub issue when a source returns no events two runs in a row), then builds and deploys. On direct `push` it skips the data refresh step.
 
 ### Vite base path
 

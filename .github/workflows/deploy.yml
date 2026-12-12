@@ -5,11 +5,13 @@ on:
     branches:
       - main
   schedule:
-    - cron: '0 5 * * 1'
+    # Daily: INDEX Berlin lists only about a week ahead, so a weekly refresh leaves gaps.
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -53,15 +55,43 @@ jobs:
       - name: Commit refreshed data
         if: github.event_name != 'push'
         run: |
-          if git diff --quiet -- public/data/events.json public/data/venues.json; then
+          git add public/data/events.json public/data/venues.json public/data/meta.json
+          if git diff --cached --quiet; then
             echo "No refreshed data changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/events.json public/data/venues.json
           git commit -m "Refresh event data"
           git push
+
+      - name: Report source health
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node -e '
+            const meta = require("./public/data/meta.json");
+            const rows = Object.entries(meta.sources).map(([source, s]) =>
+              `| ${source} | ${s.status} | ${s.count} | ${s.consecutiveProblems} | ${s.lastSuccess ?? "never"} |`);
+            console.log(["| Source | Status | Events | Runs without events | Last success |", "|---|---|---|---|---|", ...rows].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+          broken=$(node -e '
+            const meta = require("./public/data/meta.json");
+            console.log(Object.entries(meta.sources).filter(([, s]) => s.consecutiveProblems >= 2).map(([source]) => source).join(", "));
+          ')
+          if [ -z "$broken" ]; then
+            echo "All sources returned events."
+            exit 0
+          fi
+          echo "::warning::Sources without events for 2+ runs: $broken"
+          title="Event import: sources returning no events"
+          open=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$title\")] | length")
+          if [ "$open" = "0" ]; then
+            gh api "repos/${{ github.repository }}/issues" -f title="$title" \
+              -f body="These sources returned no events for at least two runs in a row: $broken. See the run summary: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
 
       - name: Build
         run: npm run build
