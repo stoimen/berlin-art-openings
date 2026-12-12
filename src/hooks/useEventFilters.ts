@@ -1,8 +1,16 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import type { ArtEvent, DisplayEvent, FilterState, LocationPermissionStatus } from '../types';
+import {
+  DAY_FILTERS,
+  type ArtEvent,
+  type DisplayEvent,
+  type EventCategory,
+  type FilterState,
+  type LocationPermissionStatus,
+  type TimeframeFilter,
+} from '../types';
 import { sourceReliability } from '../api/events';
 import { haversineDistanceKm } from '../utils/distance';
-import { getDisplayAnchorDate, isUpcomingEvent, matchesTimeframe } from '../utils/date';
+import { getDaysLeft, getDisplayAnchorDate, isOnViewEvent, isUpcomingEvent, matchesTimeframe } from '../utils/date';
 
 type LocationSnapshot = {
   status: LocationPermissionStatus;
@@ -12,12 +20,16 @@ type LocationSnapshot = {
 
 export const defaultFilters: FilterState = {
   timeframe: 'all',
-  openingsOnly: true,
+  categories: [],
   savedOnly: false,
   search: '',
   source: 'all',
   maxDistanceKm: 'all',
 };
+
+export function getEventCategory(event: ArtEvent): EventCategory {
+  return event.eventType === 'exhibition' ? 'other' : event.eventType;
+}
 
 function hasCoordinates(event: ArtEvent): event is ArtEvent & { latitude: number; longitude: number } {
   return typeof event.latitude === 'number' && typeof event.longitude === 'number';
@@ -26,33 +38,42 @@ function hasCoordinates(event: ArtEvent): event is ArtEvent & { latitude: number
 function compareByDate(left: DisplayEvent, right: DisplayEvent) {
   return (
     getDisplayAnchorDate(left).getTime() - getDisplayAnchorDate(right).getTime() ||
+    (left.distanceKm ?? Number.POSITIVE_INFINITY) - (right.distanceKm ?? Number.POSITIVE_INFINITY) ||
     sourceReliability[left.source] - sourceReliability[right.source] ||
     left.title.localeCompare(right.title)
   );
 }
 
-function compareByNearbyScore(left: DisplayEvent, right: DisplayEvent) {
-  const leftDistance = left.distanceKm ?? Number.POSITIVE_INFINITY;
-  const rightDistance = right.distanceKm ?? Number.POSITIVE_INFINITY;
-
+function compareOnView(left: DisplayEvent, right: DisplayEvent) {
   return (
-    getDisplayAnchorDate(left).getTime() - getDisplayAnchorDate(right).getTime() ||
-    leftDistance - rightDistance ||
-    sourceReliability[left.source] - sourceReliability[right.source] ||
-    left.title.localeCompare(right.title)
+    (getDaysLeft(left) ?? Number.POSITIVE_INFINITY) - (getDaysLeft(right) ?? Number.POSITIVE_INFINITY) ||
+    (left.distanceKm ?? Number.POSITIVE_INFINITY) - (right.distanceKm ?? Number.POSITIVE_INFINITY) ||
+    left.venue.localeCompare(right.venue)
   );
+}
+
+function matchesSearch(event: ArtEvent, query: string) {
+  if (!query) {
+    return true;
+  }
+
+  return [event.title, event.artist, event.venue, event.address, event.description, ...(event.tags ?? [])]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .includes(query);
 }
 
 export function useEventFilters(events: ArtEvent[], favoriteIds: string[], location: LocationSnapshot) {
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const deferredSearch = useDeferredValue(filters.search.trim().toLowerCase());
-
   const { latitude, longitude, status } = location;
 
-  const displayedEvents = useMemo(() => {
+  const result = useMemo(() => {
     const locationGranted = status === 'granted' && latitude !== undefined && longitude !== undefined;
 
-    return events
+    // Filters every view shares: search, source, distance, saved.
+    const base = events
       .filter((event) => isUpcomingEvent(event))
       .map<DisplayEvent>((event) => ({
         ...event,
@@ -63,36 +84,62 @@ export function useEventFilters(events: ArtEvent[], favoriteIds: string[], locat
         isFavorite: favoriteIds.includes(event.id),
       }))
       .filter((event) => {
-        if (filters.openingsOnly && event.eventType !== 'opening') return false;
         if (filters.savedOnly && !event.isFavorite) return false;
-        if (!matchesTimeframe(event, filters.timeframe)) return false;
         if (filters.source !== 'all' && event.source !== filters.source) return false;
-        if (filters.maxDistanceKm !== 'all' && (event.distanceKm === undefined || event.distanceKm > filters.maxDistanceKm)) {
+        if (
+          filters.maxDistanceKm !== 'all' &&
+          (event.distanceKm === undefined || event.distanceKm > filters.maxDistanceKm)
+        ) {
           return false;
         }
-        if (!deferredSearch) return true;
+        return matchesSearch(event, deferredSearch);
+      });
 
-        const searchableText = [event.title, event.artist, event.venue, event.address, event.description, ...(event.tags ?? [])]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
+    const datedBeforeTimeframe = base.filter(
+      (event) =>
+        !isOnViewEvent(event) &&
+        (filters.categories.length === 0 || filters.categories.includes(getEventCategory(event))),
+    );
 
-        return searchableText.includes(deferredSearch);
-      })
-      .sort(locationGranted ? compareByNearbyScore : compareByDate);
+    const dayCounts = Object.fromEntries(
+      [...DAY_FILTERS, 'all' as const].map((day) => [
+        day,
+        datedBeforeTimeframe.filter((event) => matchesTimeframe(event, day)).length,
+      ]),
+    ) as Record<TimeframeFilter, number>;
+
+    const dated = datedBeforeTimeframe
+      .filter((event) => matchesTimeframe(event, filters.timeframe))
+      .sort(compareByDate);
+
+    const onView = base
+      .filter((event) => isOnViewEvent(event) && matchesTimeframe(event, filters.timeframe))
+      .sort(compareOnView);
+
+    return { dated, onView, dayCounts };
   }, [events, favoriteIds, status, latitude, longitude, filters, deferredSearch]);
+
+  const activeFilterCount =
+    (filters.savedOnly ? 1 : 0) + (filters.source !== 'all' ? 1 : 0) + (filters.maxDistanceKm !== 'all' ? 1 : 0);
 
   const hasFiltersApplied =
     filters.timeframe !== 'all' ||
-    filters.openingsOnly ||
-    filters.savedOnly ||
+    filters.categories.length > 0 ||
     filters.search.trim().length > 0 ||
-    filters.source !== 'all' ||
-    filters.maxDistanceKm !== 'all';
+    activeFilterCount > 0;
 
   function resetFilters() {
     setFilters(defaultFilters);
   }
 
-  return { filters, setFilters, resetFilters, displayedEvents, hasFiltersApplied };
+  return {
+    filters,
+    setFilters,
+    resetFilters,
+    displayedEvents: result.dated,
+    onViewEvents: result.onView,
+    dayCounts: result.dayCounts,
+    activeFilterCount,
+    hasFiltersApplied,
+  };
 }

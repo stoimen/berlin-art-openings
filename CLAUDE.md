@@ -34,20 +34,21 @@ This is a **static React 19 + Vite PWA** deployed to GitHub Pages. There is no b
 
 1. `public/data/events.json` and `public/data/venues.json` are the sole runtime data sources.
 2. `src/api/events.ts` fetches `events.json`, runs `normalizeEvent()` on every record, then `normalizeAndDeduplicateEvents()` — deduplication key is `title + venue + openingStart/exhibitionStart`. Source reliability scores (`sourceReliability`) break ties; the more complete record wins.
-3. `App.tsx` calls `loadEvents()` on mount (and on manual refresh via `refreshTick`). The event array flows into `useEventFilters()` which owns all filter state and computes `displayedEvents` inline on every render (no memoization — kept simple intentionally).
+3. `App.tsx` calls `loadEvents()` on mount (and on manual refresh via `refreshTick`). The event array flows into `useEventFilters()` which owns all filter state and computes `displayedEvents` (dated events: openings, talks, performances…) and `onViewEvents` (running exhibitions without a dated opening, sorted by days left) inline on every render (no memoization — kept simple intentionally).
 
 ### Key modules
 
 - **`src/types.ts`** — canonical `ArtEvent`, `DisplayEvent`, `FilterState`, and `EventSource` types. All other files import from here.
 - **`src/constants.ts`** — shared magic numbers (`NEAR_YOU_THRESHOLD_KM`, timeouts, storage keys).
 - **`src/api/events.ts`** — normalization helpers, deduplication, `loadEvents()`. Also exports `sourceLabels` and `sourceReliability` used by the filter hook and UI.
-- **`src/hooks/useEventFilters.ts`** — single hook that owns `FilterState`, computes `DisplayEvent[]` (distance injection, all filtering, sorting), and exposes `setFilters`/`resetFilters`.
+- **`src/hooks/useEventFilters.ts`** — single hook that owns `FilterState` (timeframe `all`/`day-0..day-6`/`week`, category chips, saved-only, search, source, max distance), computes `displayedEvents`, `onViewEvents`, per-day counts and the active-filter count, and exposes `setFilters`/`resetFilters`.
+- **`src/components/`** — `Header` (brand, search, language, locate, refresh), `DayStrip` (7-day selector with counts), `FilterBar` (category chips, Saved, Filters button), `FilterPanel` (bottom sheet on mobile, sticky sidebar ≥1100px), `EventList`/`EventRow` (day-grouped rows with expandable details), `OnView` (exhibitions sidebar), plus `EmptyState`/`ErrorState`/`LoadingState`. Styles live in `src/index.css` (CSS variables, light/dark via `prefers-color-scheme`; layout 1 col → 2 col ≥720px → 3 col ≥1100px). Fonts: Inter (variable) and Archivo via `@fontsource`, imported in `main.tsx`.
 - **`src/hooks/useGeolocation.ts`** — wraps the Permissions API + `getCurrentPosition`. Auto-requests on `'prompt'`/`'granted'` status if coordinates haven't been fetched yet; exposes `requestLocation(mode)`.
 - **`src/i18n.ts`** — full `TranslationSet` for `'en'` and `'de'`, plus `detectPreferredLocale()` (localStorage → `navigator.language`). All UI strings live here.
 - **`src/i18n-context.tsx`** — `I18nProvider` / `useI18n()` wrapping the translation set.
 - **`src/seo.ts`** — `syncStaticMetaTags()` patches `<head>` OG/canonical tags at runtime; `syncEventStructuredData()` injects/updates a `<script type="application/ld+json">` with schema.org `Event` list (capped at 24 items).
 - **`src/utils/berlin-time.ts`** — dependency-free Europe/Berlin helpers (wall-clock → instant, Berlin date keys, day boundaries). Used by both the frontend and `scripts/` (imported there with a `.ts` extension). All times are stored as UTC ISO strings and always displayed and bucketed in Berlin time.
-- **`src/utils/date.ts`** — `parseDateValue`, `getEventAnchorDate`, `matchesTimeframe`, `groupEventsByDate`, cached `Intl` formatters pinned to Europe/Berlin. Multi-day exhibitions count as upcoming until their last day and are placed on today (`getDisplayAnchorDate`).
+- **`src/utils/date.ts`** — `parseDateValue`, `getEventAnchorDate`, `matchesTimeframe`, `groupEventsByDate`, cached `Intl` formatters pinned to Europe/Berlin. Multi-day exhibitions count as upcoming until their last day and are placed on today (`getDisplayAnchorDate`). `isOnViewEvent` decides what goes to the On view section; `getDayOptions` builds the day strip.
 - **`src/utils/distance.ts`** — Haversine formula + `formatDistanceForLocale`.
 - **`src/utils/ics.ts`** — builds and triggers download of a `.ics` file for a single event.
 - **`scripts/`** — Node.js import/geocoding scripts; run only locally or in CI on schedule. Use `--experimental-strip-types` so no separate TS compilation step is needed.

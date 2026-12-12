@@ -6,6 +6,7 @@ import {
   getEventAnchorDate,
   getEventEndDate,
   groupEventsByDate,
+  isOnViewEvent,
   isUpcomingEvent,
   matchesTimeframe,
   parseDateValue,
@@ -239,5 +240,26 @@ describe('ongoing exhibitions', () => {
     expect(getDisplayAnchorDate(exhibition, now).toISOString()).toBe('2026-12-11T23:00:00.000Z');
     const groups = groupEventsByDate([{ ...exhibition, isFavorite: false }], 'en', now);
     expect(groups[0].key).toBe('2026-12-12');
+  });
+});
+
+describe('dated events inside a longer exhibition', () => {
+  const now = new Date('2026-12-12T10:00:00Z');
+  const pastTalk = makeEvent({
+    eventType: 'talk',
+    openingStart: '2026-12-09T18:00:00.000Z',
+    exhibitionStart: '2026-10-30',
+    exhibitionEnd: '2026-12-19',
+  });
+
+  it('is over when the talk is over, not when the exhibition closes', () => {
+    expect(isUpcomingEvent(pastTalk, now)).toBe(false);
+    expect(isOnViewEvent(pastTalk)).toBe(false);
+  });
+
+  it('lists a single-day exhibition without a time as on view', () => {
+    expect(
+      isOnViewEvent(makeEvent({ eventType: 'exhibition', exhibitionStart: '2026-12-12', exhibitionEnd: '2026-12-12' })),
+    ).toBe(true);
   });
 });

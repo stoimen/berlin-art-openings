@@ -104,7 +104,12 @@ describe('normalizeAndDeduplicateEvents', () => {
   });
 
   it('prefers the more reliable source when deduplicating', () => {
-    const reliable = rawEvent({ id: 'reliable', source: 'indexberlin', openingStart: '2026-05-10T18:00:00Z', description: 'Detailed description' });
+    const reliable = rawEvent({
+      id: 'reliable',
+      source: 'indexberlin',
+      openingStart: '2026-05-10T18:00:00Z',
+      description: 'Detailed description',
+    });
     const less = rawEvent({ id: 'less', source: 'artrabbit', openingStart: '2026-05-10T18:00:00Z' });
     const result = normalizeAndDeduplicateEvents([less, reliable]);
     expect(result[0].source).toBe('indexberlin');

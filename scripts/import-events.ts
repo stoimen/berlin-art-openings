@@ -678,6 +678,10 @@ export function dedupeEvents(events: ArtEvent[]) {
 
 /** Last moment an event is still relevant: end of its opening, or the last exhibition day. */
 function getEventLastMoment(event: ArtEvent) {
+  if (event.openingStart) {
+    return new Date(event.openingEnd ?? event.openingStart).getTime();
+  }
+
   const candidates = [
     event.openingEnd,
     event.exhibitionEnd ? berlinDateKeyToDate(event.exhibitionEnd, true)?.toISOString() : undefined,

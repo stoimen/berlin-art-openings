@@ -1,14 +1,6 @@
 import { getIntlLocale, translations, type Locale } from '../i18n';
-import type { ArtEvent, DisplayEvent, TimeframeFilter } from '../types';
-import {
-  BERLIN_TIME_ZONE,
-  berlinDateKeyToDate,
-  getBerlinDateKey,
-  getBerlinDayStart,
-  getBerlinWeekday,
-} from './berlin-time';
-
-const upcomingDayFilters = ['day-0', 'day-1', 'day-2', 'day-3', 'day-4'] as const;
+import { DAY_FILTERS, type ArtEvent, type DayFilter, type DisplayEvent, type TimeframeFilter } from '../types';
+import { BERLIN_TIME_ZONE, berlinDateKeyToDate, getBerlinDateKey, getBerlinDayStart } from './berlin-time';
 
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -22,46 +14,54 @@ function getFormatter(key: string, factory: () => Intl.DateTimeFormat) {
 }
 
 function createDateTimeFormatter(locale: Locale) {
-  return getFormatter(`datetime-${locale}`, () =>
-    new Intl.DateTimeFormat(getIntlLocale(locale), {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZone: BERLIN_TIME_ZONE,
-    }),
+  return getFormatter(
+    `datetime-${locale}`,
+    () =>
+      new Intl.DateTimeFormat(getIntlLocale(locale), {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: BERLIN_TIME_ZONE,
+      }),
   );
 }
 
 function createDateFormatter(locale: Locale) {
-  return getFormatter(`date-${locale}`, () =>
-    new Intl.DateTimeFormat(getIntlLocale(locale), {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      timeZone: BERLIN_TIME_ZONE,
-    }),
+  return getFormatter(
+    `date-${locale}`,
+    () =>
+      new Intl.DateTimeFormat(getIntlLocale(locale), {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        timeZone: BERLIN_TIME_ZONE,
+      }),
   );
 }
 
 function createCompactDateFormatter(locale: Locale) {
-  return getFormatter(`compact-${locale}`, () =>
-    new Intl.DateTimeFormat(getIntlLocale(locale), {
-      month: 'short',
-      day: 'numeric',
-      timeZone: BERLIN_TIME_ZONE,
-    }),
+  return getFormatter(
+    `compact-${locale}`,
+    () =>
+      new Intl.DateTimeFormat(getIntlLocale(locale), {
+        month: 'short',
+        day: 'numeric',
+        timeZone: BERLIN_TIME_ZONE,
+      }),
   );
 }
 
 function createTimeFormatter(locale: Locale) {
-  return getFormatter(`time-${locale}`, () =>
-    new Intl.DateTimeFormat(getIntlLocale(locale), {
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZone: BERLIN_TIME_ZONE,
-    }),
+  return getFormatter(
+    `time-${locale}`,
+    () =>
+      new Intl.DateTimeFormat(getIntlLocale(locale), {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: BERLIN_TIME_ZONE,
+      }),
   );
 }
 
@@ -94,7 +94,15 @@ export function getEventAnchorDate(event: ArtEvent) {
   );
 }
 
+/**
+ * When an event is over. A dated occasion (opening, talk) ends with that occasion, even
+ * when the source also gives the run of the exhibition it belongs to.
+ */
 export function getEventEndDate(event: ArtEvent) {
+  if (event.openingStart) {
+    return parseDateValue(event.openingEnd) ?? parseDateValue(event.openingStart);
+  }
+
   return (
     parseDateValue(event.openingEnd) ??
     parseDateValue(event.exhibitionEnd, true) ??
@@ -194,17 +202,82 @@ function overlaps(event: ArtEvent, rangeStart: Date, rangeEnd: Date) {
   return start < rangeEnd && end >= rangeStart;
 }
 
-export function getTimeframeOptions(locale: Locale = 'en', now = new Date()): Array<{ value: TimeframeFilter; label: string }> {
-  return [
-    { value: 'all', label: translations[locale].timeframe.all },
-    ...upcomingDayFilters.map((value, dayOffset) => {
-      return {
-        value,
-        label: translations[locale].timeframe.weekdayLabels[getBerlinWeekday(now, dayOffset)],
-      };
-    }),
-    { value: 'week', label: translations[locale].timeframe.week },
-  ];
+export type DayOption = {
+  value: DayFilter;
+  dateKey: string;
+  weekday: string;
+  dayOfMonth: string;
+  offset: number;
+};
+
+/** The next seven Berlin days, for the day strip. */
+export function getDayOptions(locale: Locale = 'en', now = new Date()): DayOption[] {
+  const weekdayFormatter = getFormatter(
+    `weekday-${locale}`,
+    () => new Intl.DateTimeFormat(getIntlLocale(locale), { weekday: 'short', timeZone: BERLIN_TIME_ZONE }),
+  );
+
+  return DAY_FILTERS.map((value, offset) => {
+    const dayStart = getBerlinDayStart(now, offset);
+    const dateKey = getBerlinDateKey(dayStart);
+    return {
+      value,
+      dateKey,
+      weekday: weekdayFormatter.format(dayStart).replace(/\.$/, ''),
+      dayOfMonth: String(Number(dateKey.slice(8, 10))),
+      offset,
+    };
+  });
+}
+
+/** Clock time in Berlin, e.g. "18:00". */
+export function formatTime(value: string | undefined, locale: Locale = 'en') {
+  const date = parseDateValue(value);
+  return date ? createTimeFormatter(locale).format(date) : undefined;
+}
+
+/** Short Berlin date of a YYYY-MM-DD key or ISO value, e.g. "3 Jan". */
+export function formatShortDate(value: string | undefined, locale: Locale = 'en') {
+  const date = parseDateValue(value);
+  return date ? createCompactDateFormatter(locale).format(date) : undefined;
+}
+
+/**
+ * Exhibitions on view for several days, without a dated occasion such as an opening.
+ * These are listed in their own section instead of the day-by-day list.
+ */
+export function isOnViewEvent(event: ArtEvent) {
+  if (event.openingStart) {
+    return false;
+  }
+
+  return (
+    event.eventType === 'exhibition' ||
+    Boolean(event.exhibitionStart && event.exhibitionEnd && event.exhibitionStart !== event.exhibitionEnd)
+  );
+}
+
+/** Whole Berlin days from today until the event's last day (0 = ends today). */
+export function getDaysLeft(event: ArtEvent, now = new Date()) {
+  if (!event.exhibitionEnd) {
+    return undefined;
+  }
+
+  const end = berlinDateKeyToDate(event.exhibitionEnd);
+  if (!end) {
+    return undefined;
+  }
+
+  return Math.round((end.getTime() - getBerlinDayStart(now).getTime()) / (24 * 60 * 60 * 1000));
+}
+
+export function getRelativeDayOffset(dateKey: string, now = new Date()) {
+  const date = berlinDateKeyToDate(dateKey);
+  if (!date) {
+    return undefined;
+  }
+
+  return Math.round((date.getTime() - getBerlinDayStart(now).getTime()) / (24 * 60 * 60 * 1000));
 }
 
 export function matchesTimeframe(event: ArtEvent, timeframe: TimeframeFilter, now = new Date()) {

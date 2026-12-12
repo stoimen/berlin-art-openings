@@ -107,7 +107,8 @@ export function useGeolocation() {
   }, []);
 
   useEffect(() => {
-    if (!autoAttemptedRef.current && (state.status === 'prompt' || state.status === 'granted') && state.latitude === undefined) {
+    // Only ask silently when permission was already given; otherwise wait for the user to tap the button.
+    if (!autoAttemptedRef.current && state.status === 'granted' && state.latitude === undefined) {
       requestLocation('auto');
     }
   }, [state.status, state.latitude, requestLocation]);

@@ -4,11 +4,7 @@ import { parseDateValue } from './date';
 import { addDaysToDateKey } from './berlin-time';
 
 function escapeIcsText(value: string) {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/\n/g, '\\n')
-    .replace(/,/g, '\\,')
-    .replace(/;/g, '\\;');
+  return value.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 }
 
 function formatUtcDate(value: Date) {
@@ -57,10 +53,7 @@ export function createEventIcs(event: ArtEvent) {
   const descriptionLines = [event.description, `Source: ${event.sourceUrl}`].filter(Boolean).join('\n\n');
 
   const dateLines = window.allDay
-    ? [
-        `DTSTART;VALUE=DATE:${buildDateOnly(window.startKey)}`,
-        `DTEND;VALUE=DATE:${buildDateOnly(window.endKey)}`,
-      ]
+    ? [`DTSTART;VALUE=DATE:${buildDateOnly(window.startKey)}`, `DTEND;VALUE=DATE:${buildDateOnly(window.endKey)}`]
     : [`DTSTART:${formatUtcDate(window.start)}`, `DTEND:${formatUtcDate(window.end)}`];
 
   return [

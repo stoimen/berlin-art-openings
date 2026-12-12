@@ -20,9 +20,7 @@ export function haversineDistanceKm(
 
   const a =
     Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(originLatitude) *
-      Math.cos(destinationLatitude) *
-      Math.sin(longitudeDelta / 2) ** 2;
+    Math.cos(originLatitude) * Math.cos(destinationLatitude) * Math.sin(longitudeDelta / 2) ** 2;
 
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return EARTH_RADIUS_KM * c;
@@ -60,4 +58,13 @@ export function formatDistanceForLocale(
   }).format(distanceKm);
 
   return translations[locale].distance.kilometersAway(formattedDistance);
+}
+
+/** Compact distance for list rows: "650 m", "1.2 km". */
+export function formatDistanceShort(distanceKm: number, locale: Locale) {
+  if (distanceKm < 1) {
+    return `${Math.max(1, Math.round(distanceKm * 10)) * 100} m`;
+  }
+
+  return `${new Intl.NumberFormat(getIntlLocale(locale), { maximumFractionDigits: 1 }).format(distanceKm)} km`;
 }
