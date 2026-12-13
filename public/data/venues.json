@@ -1699,5 +1699,19 @@
     "address": "Linienstraße 107, 10115, Berlin",
     "displayName": "107, Linienstraße, Spandauer Vorstadt, Mitte, Berlin, 10115, Germany",
     "updatedAt": "2026-12-12T12:31:21.149Z"
+  },
+  "alte jakobstraße 124–128, 10969 berlin": {
+    "latitude": 52.5039063,
+    "longitude": 13.3982331,
+    "address": "Alte Jakobstraße 124-128, 10969, Berlin",
+    "displayName": "Berlinische Galerie, 124-128, Alte Jakobstraße, Ritterkiez, Luisenstadt, Kreuzberg, Friedrichshain-Kreuzberg, Berlin, 10969, Germany",
+    "updatedAt": "2026-12-13T19:06:53.375Z"
+  },
+  "hardenbergstraße 22–24, 10623 berlin": {
+    "latitude": 52.5065665,
+    "longitude": 13.3306054,
+    "address": "Hardenbergstraße 22-24, 10623, Berlin",
+    "displayName": "Amerika-Haus, 22-24, Hardenbergstraße, City West, Charlottenburg, Charlottenburg-Wilmersdorf, Berlin, 10623, Germany",
+    "updatedAt": "2026-12-13T19:06:56.805Z"
   }
 }
