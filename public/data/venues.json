@@ -1713,5 +1713,40 @@
     "address": "Hardenbergstraße 22-24, 10623, Berlin",
     "displayName": "Amerika-Haus, 22-24, Hardenbergstraße, City West, Charlottenburg, Charlottenburg-Wilmersdorf, Berlin, 10623, Germany",
     "updatedAt": "2026-12-13T19:06:56.805Z"
+  },
+  "kastanienallee 7–9, 10435 berlin": {
+    "latitude": 52.5402446,
+    "longitude": 13.4095113,
+    "address": "Kastanienallee 7-9, 10435, Berlin",
+    "displayName": "Prater Biergarten, 7-9, Kastanienallee, Gleimviertel, Prenzlauer Berg, Pankow, Berlin, 10435, Germany",
+    "updatedAt": "2026-12-14T20:53:40.661Z"
+  },
+  "schloßstraße 70, 14059 berlin": {
+    "latitude": 52.5191183,
+    "longitude": 13.2967062,
+    "address": "Schloßstraße 70, 14059, Berlin",
+    "displayName": "Scharf-Gerstenberg Collection, 70, Schloßstraße, Gierkekiez, Danckelmannkiez, Charlottenburg, Charlottenburg-Wilmersdorf, Berlin, 14059, Germany",
+    "updatedAt": "2026-12-14T20:53:42.249Z"
+  },
+  "babylon, rosa-luxemburg-platz, 10178 berlin": {
+    "latitude": 52.5258989,
+    "longitude": 13.4114358,
+    "address": "Rosa-Luxemburg-Straße 30, 10178, Berlin",
+    "displayName": "Babylon, 30, Rosa-Luxemburg-Straße, Scheunenviertel, Rosenthaler Vorstadt, Mitte, Berlin, 10178, Germany",
+    "updatedAt": "2026-12-14T20:53:43.606Z"
+  },
+  "coords:52.51949,13.39627": {
+    "latitude": 52.5194912,
+    "longitude": 13.3962701,
+    "address": "Dorotheenstraße 1, 10117, Berlin",
+    "displayName": "1, Dorotheenstraße, Spandauer Vorstadt, Mitte, Berlin, 10117, Germany",
+    "updatedAt": "2026-12-14T20:53:47.187Z"
+  },
+  "kapelle99, boxhagener straße 99, 10245 berlin": {
+    "latitude": 52.5123604,
+    "longitude": 13.4610757,
+    "address": "Boxhagener Straße 99, 10245, Berlin",
+    "displayName": "Kapelle99, 99, Boxhagener Straße, Boxhagener Kiez, Friedrichshain, Friedrichshain-Kreuzberg, Berlin, 10245, Germany",
+    "updatedAt": "2026-12-14T20:53:48.476Z"
   }
 }
