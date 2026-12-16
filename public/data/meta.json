@@ -1,55 +1,55 @@
 {
-  "generatedAt": "2026-12-14T20:51:44.325Z",
+  "generatedAt": "2026-12-16T00:22:15.770Z",
   "totalEvents": 234,
   "sources": {
     "indexberlin": {
       "status": "ok",
-      "count": 81,
+      "count": 82,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-14T20:51:44.325Z"
+      "lastSuccess": "2026-12-16T00:22:15.770Z"
     },
     "artatberlin": {
       "status": "ok",
-      "count": 49,
+      "count": 47,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-14T20:51:44.325Z"
+      "lastSuccess": "2026-12-16T00:22:15.770Z"
     },
     "berlinartlink": {
       "status": "ok",
       "count": 10,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-14T20:51:44.325Z"
+      "lastSuccess": "2026-12-16T00:22:15.770Z"
     },
     "berlin_de": {
       "status": "failed",
       "count": 0,
       "error": "Request failed for https://www.berlin.de/en/exhibitions/ (403)",
-      "consecutiveProblems": 1,
+      "consecutiveProblems": 2,
       "lastSuccess": "2026-12-13T19:05:01.508Z"
     },
     "kunstkalender": {
       "status": "ok",
       "count": 101,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-14T20:51:44.325Z"
+      "lastSuccess": "2026-12-16T00:22:15.770Z"
     },
     "kw": {
       "status": "ok",
       "count": 18,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-14T20:51:44.325Z"
+      "lastSuccess": "2026-12-16T00:22:15.770Z"
     },
     "co_berlin": {
       "status": "ok",
       "count": 12,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-14T20:51:44.325Z"
+      "lastSuccess": "2026-12-16T00:22:15.770Z"
     },
     "berlinische_galerie": {
       "status": "ok",
       "count": 9,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-14T20:51:44.325Z"
+      "lastSuccess": "2026-12-16T00:22:15.770Z"
     }
   }
 }

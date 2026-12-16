@@ -1748,5 +1748,12 @@
     "address": "Boxhagener Straße 99, 10245, Berlin",
     "displayName": "Kapelle99, 99, Boxhagener Straße, Boxhagener Kiez, Friedrichshain, Friedrichshain-Kreuzberg, Berlin, 10245, Germany",
     "updatedAt": "2026-12-14T20:53:48.476Z"
+  },
+  "coords:52.52597,13.41144": {
+    "latitude": 52.52597046,
+    "longitude": 13.4114399,
+    "address": "Rosa-Luxemburg-Straße 30, 10178, Berlin",
+    "displayName": "Babylon, 30, Rosa-Luxemburg-Straße, Scheunenviertel, Rosenthaler Vorstadt, Mitte, Berlin, 10178, Germany",
+    "updatedAt": "2026-12-16T00:24:10.723Z"
   }
 }
