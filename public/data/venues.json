@@ -1755,5 +1755,12 @@
     "address": "Rosa-Luxemburg-Straße 30, 10178, Berlin",
     "displayName": "Babylon, 30, Rosa-Luxemburg-Straße, Scheunenviertel, Rosenthaler Vorstadt, Mitte, Berlin, 10178, Germany",
     "updatedAt": "2026-12-16T00:24:10.723Z"
+  },
+  "coords:52.51727,13.39675": {
+    "latitude": 52.5172698,
+    "longitude": 13.3967482,
+    "address": "Unter den Linden 3, 10117, Berlin",
+    "displayName": "Kronprinzenpalais, 3, Unter den Linden, Friedrichswerder, Dorotheenstadt, Mitte, Berlin, 10117, Germany",
+    "updatedAt": "2026-12-18T10:34:18.383Z"
   }
 }
