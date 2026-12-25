@@ -1,55 +1,54 @@
 {
-  "generatedAt": "2026-12-24T11:28:48.879Z",
-  "totalEvents": 255,
+  "generatedAt": "2026-12-25T11:31:29.262Z",
+  "totalEvents": 254,
   "sources": {
     "indexberlin": {
       "status": "ok",
       "count": 110,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-24T11:28:48.879Z"
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     },
     "artatberlin": {
       "status": "ok",
-      "count": 38,
+      "count": 36,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-24T11:28:48.879Z"
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     },
     "berlinartlink": {
-      "status": "failed",
-      "count": 0,
-      "error": "fetch failed",
-      "consecutiveProblems": 1,
-      "lastSuccess": "2026-12-23T11:28:35.588Z"
+      "status": "ok",
+      "count": 10,
+      "consecutiveProblems": 0,
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     },
     "berlin_de": {
       "status": "ok",
       "count": 29,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-24T11:28:48.879Z"
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     },
     "kunstkalender": {
       "status": "ok",
       "count": 90,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-24T11:28:48.879Z"
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     },
     "kw": {
       "status": "ok",
       "count": 17,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-24T11:28:48.879Z"
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     },
     "co_berlin": {
       "status": "ok",
       "count": 12,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-24T11:28:48.879Z"
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     },
     "berlinische_galerie": {
       "status": "ok",
       "count": 9,
       "consecutiveProblems": 0,
-      "lastSuccess": "2026-12-24T11:28:48.879Z"
+      "lastSuccess": "2026-12-25T11:31:29.262Z"
     }
   }
 }
